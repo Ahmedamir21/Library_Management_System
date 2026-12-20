@@ -2,28 +2,37 @@
 {% set active = 'hall' %}
 {% block title %}Reading Hall{% endblock %}
 {% block content %}
-<div class="hall-head">
-  <h2>Reading hall</h2>
-  <div class="chips" id="chips"></div>
-  <input class="search" id="search" placeholder="Search title, author, ISBN or category" aria-label="Search books" autocomplete="off">
-</div>
+<div class="hall-layout">
+  <aside>
+    <div class="side-title">Sections</div>
+    <div id="catList"></div>
+  </aside>
 
-<div class="stage" id="stage">
-  <svg id="overview" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid meet" aria-label="Library floor plan"></svg>
-
-  <div class="shelf-view" id="shelfView">
-    <div class="shelf-top">
-      <button class="btn ghost small" id="backBtn">&larr; Back to hall</button>
-      <h3 id="shelfTitle"></h3>
-      <span id="shelfCount"></span>
+  <main class="hall-main">
+    <div class="hall-toolbar">
+      <h2>Reading hall <small id="chips"></small></h2>
+      <input class="search" id="search" aria-label="Search books" placeholder="Search the catalogue" autocomplete="off">
     </div>
-    <div id="shelves"></div>
-  </div>
+    <div class="cover-grid" id="grid"></div>
+    <div class="empty" id="noBooks" hidden>No books match your search.</div>
+  </main>
 </div>
 
-<div id="detail">
-  <button class="close-x" id="closeDetail" aria-label="Close">&times;</button>
-  <div class="detail-in" id="detailIn"></div>
+<div class="overlay" id="overlay" hidden>
+  <div class="book-modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+    <button class="close-x" id="closeDetail" aria-label="Close">&times;</button>
+    <div class="modal-cover cover" id="mCover"></div>
+    <div>
+      <div class="crumb" id="mCrumb"></div>
+      <h2 id="mTitle"></h2>
+      <div class="by" id="mAuthor"></div>
+      <div class="line"><span>ISBN</span><b id="mIsbn"></b></div>
+      <div class="line"><span>Section</span><b id="mCat"></b></div>
+      <div class="line"><span>Copies</span><b id="mCopies"></b></div>
+      <div class="modal-dots" id="mDots"></div>
+      <div class="modal-actions" id="mActions"></div>
+    </div>
+  </div>
 </div>
 {% endblock %}
 {% block scripts %}
