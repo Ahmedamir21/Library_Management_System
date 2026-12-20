@@ -1,7 +1,7 @@
 // Service worker: makes the app installable and keeps the pages it already
 // visited working when the network is down. The API is never cached, so data
 // is always fresh.
-const CACHE = 'library-shell-v1';
+const CACHE = 'library-shell-v2';
 const SHELL = [
   '/static/css/style.css',
   '/static/js/common.js',
@@ -41,14 +41,16 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.startsWith('/api/')) return; // always go to the server
 
   if (url.pathname.startsWith('/static/')) {
-    // cache first: the files change only when the app is redeployed
+    // stale while revalidate: answer fast from the cache and refresh it in the
+    // background, so a redeployed file arrives on the next visit
     event.respondWith(
-      caches.match(request).then((hit) =>
-        hit ||
-        fetch(request).then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE).then((cache) => cache.put(request, copy));
-          return response;
+      caches.open(CACHE).then((cache) =>
+        cache.match(request).then((hit) => {
+          const fresh = fetch(request).then((response) => {
+            if (response.ok) cache.put(request, response.clone());
+            return response;
+          });
+          return hit || fresh;
         })
       )
     );

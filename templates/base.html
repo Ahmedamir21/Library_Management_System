@@ -26,6 +26,7 @@
       {% endif %}
     </nav>
     <div class="who"><b>{{ user.name }}</b> · {{ user.role }}</div>
+    <button class="btn ghost small" data-install hidden onclick="installApp()">Install app</button>
     <button class="btn ghost small" onclick="logout()">Log out</button>
   </header>
   {% block content %}{% endblock %}

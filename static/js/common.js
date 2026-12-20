@@ -77,3 +77,48 @@ if ('serviceWorker' in navigator) {
     });
   });
 }
+
+// PWA: the install button inside the page. Chrome, Edge and Android browsers
+// fire beforeinstallprompt when the app can be installed; we keep the event
+// and use it when the user presses the button. iPhone has no such event, so it
+// sees a short "Add to Home Screen" hint instead.
+let installPrompt = null;
+
+function pwaInstalled() {
+  return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+}
+
+function showInstall(show) {
+  document.querySelectorAll('[data-install]').forEach(function (b) { b.hidden = !show; });
+}
+
+window.addEventListener('beforeinstallprompt', function (e) {
+  e.preventDefault();
+  installPrompt = e;
+  showInstall(true);
+});
+
+window.addEventListener('appinstalled', function () {
+  installPrompt = null;
+  showInstall(false);
+});
+
+async function installApp() {
+  if (!installPrompt) return;
+  installPrompt.prompt();
+  const choice = await installPrompt.userChoice;
+  if (choice.outcome === 'accepted') {
+    installPrompt = null;
+    showInstall(false);
+  }
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+  if (pwaInstalled()) showInstall(false);
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isSafari = /safari/i.test(navigator.userAgent) && !/chrome|chromium|crios|fxios|edg/i.test(navigator.userAgent);
+  if (isIOS && isSafari && !pwaInstalled()) {
+    document.querySelectorAll('[data-install-ios]').forEach(function (h) { h.hidden = false; });
+  }
+});
