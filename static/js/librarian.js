@@ -68,11 +68,10 @@ async function renderOverview() {
       ['borrowings', 'reservations', 'books', 'members'].map((k, i) =>
         '<button data-kind="' + k + '"' + (i === 0 ? ' class="on"' : '') + '>' + t(k) + '</button>').join('') +
     '</div>' +
-    '<div class="side-title" style="margin-top:14px">' + t('format') + '</div>' +
-    '<div class="pill-tabs format" id="exportFmtTabs">' +
-      '<button data-fmt="csv" class="on">CSV</button><button data-fmt="xlsx">Excel (.xlsx)</button>' +
+    '<div class="side-title" style="margin-top:14px">' + t('download_as') + '</div>' +
+    '<div class="pill-tabs format small" id="exportFmtTabs">' +
+      '<button data-fmt="csv">CSV</button><button data-fmt="xlsx">Excel (.xlsx)</button>' +
     '</div>' +
-    '<button class="btn" id="exportGo" style="margin-top:16px">' + t('download') + '</button>' +
     '</div>' +
     '<div class="card"><h3 style="margin-top:0;font-weight:400">' + t('overdue_books') + '</h3>' +
     (overdue.length
@@ -81,20 +80,15 @@ async function renderOverview() {
         '</tbody></table>'
       : '<div class="empty">' + t('nothing_overdue') + '</div>') + '</div>';
   let exportKind = 'borrowings';
-  let exportFmt = 'csv';
   const kindTabs = document.getElementById('exportKindTabs');
   kindTabs.querySelectorAll('button').forEach(b => b.onclick = () => {
     exportKind = b.dataset.kind;
     kindTabs.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
   });
-  const fmtTabs = document.getElementById('exportFmtTabs');
-  fmtTabs.querySelectorAll('button').forEach(b => b.onclick = () => {
-    exportFmt = b.dataset.fmt;
-    fmtTabs.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+  // picking a format downloads it right away
+  document.getElementById('exportFmtTabs').querySelectorAll('button').forEach(b => b.onclick = () => {
+    window.location = '/api/export/' + exportKind + '.' + b.dataset.fmt;
   });
-  document.getElementById('exportGo').onclick = () => {
-    window.location = '/api/export/' + exportKind + '.' + exportFmt;
-  };
 }
 
 function chartCard(title, rows) {

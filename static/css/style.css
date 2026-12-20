@@ -247,7 +247,9 @@ dialog h3 { margin: 0 0 6px; font-size: 20px; }
 .pill-tabs button { border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 999px; padding: 7px 16px; font-size: 12px; cursor: pointer; transition: color .15s, border-color .15s, background .15s; }
 .pill-tabs button:hover { color: var(--text); }
 .pill-tabs button.on { background: var(--panel2); color: var(--text); border-color: var(--green); }
-.pill-tabs.format button.on { background: var(--green); color: var(--btn-text); border-color: var(--green); font-weight: 600; }
+.pill-tabs.small button { padding: 5px 13px; font-size: 11px; }
+.pill-tabs.format button { border-color: rgba(70, 227, 172, .45); color: var(--green); }
+.pill-tabs.format button:hover { background: var(--green); color: var(--btn-text); border-color: var(--green); }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
 /* ---------- dashboard charts ---------- */
