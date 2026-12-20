@@ -206,7 +206,7 @@ def create_app():
     @app.post("/api/login")
     def api_login():
         d = body()
-        user = svc.login(d.get("role"), d.get("email"), d.get("password"))
+        user = svc.login(d.get("email"), d.get("password"))
         session["user"] = user
         return jsonify(user)
 

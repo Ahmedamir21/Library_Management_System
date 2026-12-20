@@ -2,14 +2,18 @@
 
 # ---------- users ----------
 
-def find_user_by_email(cur, role, email):
-    if role == "librarian":
-        cur.execute("SELECT librarian_id AS id, full_name, email, password_hash "
-                    "FROM librarians WHERE email = %s", (email,))
-    else:
-        cur.execute("SELECT member_id AS id, full_name, email, password_hash "
-                    "FROM members WHERE email = %s", (email,))
-    return cur.fetchone()
+def find_users_by_email(cur, email):
+    """Rows for this email from both user tables, librarians first.
+    The caller checks the password hash to know who is logging in."""
+    cur.execute(
+        "SELECT 'librarian' AS role, librarian_id AS id, full_name, password_hash "
+        "FROM librarians WHERE email = %s "
+        "UNION ALL "
+        "SELECT 'member' AS role, member_id AS id, full_name, password_hash "
+        "FROM members WHERE email = %s",
+        (email, email),
+    )
+    return cur.fetchall()
 
 
 def insert_member(cur, full_name, email, password_hash, phone):

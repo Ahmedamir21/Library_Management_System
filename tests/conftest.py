@@ -66,31 +66,31 @@ def query():
     return run
 
 
-def _login(app, role, email, password):
+def _login(app, email, password):
     c = app.test_client()
-    r = c.post("/api/login", json={"role": role, "email": email, "password": password})
+    r = c.post("/api/login", json={"email": email, "password": password})
     assert r.status_code == 200, r.get_json()
     return c
 
 
 @pytest.fixture
 def librarian(app):
-    return _login(app, "librarian", "Library@gmail.com", "Library1234@")
+    return _login(app, "Library@gmail.com", "Library1234@")
 
 
 @pytest.fixture
 def mona(app):
-    return _login(app, "member", "mona@example.com", "member123")
+    return _login(app, "mona@example.com", "member123")
 
 
 @pytest.fixture
 def omar(app):
-    return _login(app, "member", "omar@example.com", "member123")
+    return _login(app, "omar@example.com", "member123")
 
 
 @pytest.fixture
 def laila(app):
-    return _login(app, "member", "laila@example.com", "member123")
+    return _login(app, "laila@example.com", "member123")
 
 
 @pytest.fixture

@@ -72,9 +72,7 @@ def check_email(email):
 
 # ---------- login and registration ----------
 
-def login(role, email, password):
-    if role not in ("member", "librarian"):
-        raise LMSError("Choose Member or Librarian")
+def login(email, password):
     email = check_email(email)
     if not password:
         raise LMSError("Password is required")
@@ -84,11 +82,14 @@ def login(role, email, password):
         # too long to be a real password: refuse before hashing it
         raise LMSError("Wrong email or password", 401)
     with get_cursor() as cur:
-        user = da.find_user_by_email(cur, role, email)
+        # the same email may exist as a member and as a librarian: the
+        # password decides who is logging in, so nobody has to pick a role
+        users = da.find_users_by_email(cur, email)
     # same message for wrong email and wrong password
-    if user is None or not check_password_hash(user["password_hash"], password):
-        raise LMSError("Wrong email or password", 401)
-    return {"id": user["id"], "name": user["full_name"], "role": role}
+    for user in users:
+        if check_password_hash(user["password_hash"], password):
+            return {"id": user["id"], "name": user["full_name"], "role": user["role"]}
+    raise LMSError("Wrong email or password", 401)
 
 
 def register_member(full_name, email, password, phone):

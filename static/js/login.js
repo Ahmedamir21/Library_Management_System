@@ -23,7 +23,6 @@ loginForm.onsubmit = async (e) => {
   msg.textContent = '';
   try {
     const user = await api('/login', { method: 'POST', body: {
-      role: document.getElementById('l-role').value,
       email: document.getElementById('l-email').value,
       password: document.getElementById('l-pass').value,
     }});
