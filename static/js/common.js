@@ -79,6 +79,19 @@ async function logout() {
   location.href = '/login';
 }
 
+// password fields: hold the eye to see the password, release to hide it
+document.querySelectorAll('[data-eye]').forEach(btn => {
+  const input = document.getElementById(btn.dataset.eye);
+  if (!input) return;
+  const show = () => { input.type = 'text'; btn.classList.add('on'); };
+  const hide = () => { input.type = 'password'; btn.classList.remove('on'); };
+  btn.addEventListener('pointerdown', (e) => { e.preventDefault(); show(); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => btn.addEventListener(ev, hide));
+  btn.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); show(); } });
+  btn.addEventListener('keyup', hide);
+  btn.addEventListener('blur', hide);
+});
+
 // PWA: register the service worker so the app can be installed and the pages
 // already visited keep working offline. The API is never cached.
 if ('serviceWorker' in navigator) {

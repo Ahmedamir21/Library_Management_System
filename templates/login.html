@@ -55,7 +55,12 @@
         <label for="l-email" data-i18n="email">Email</label>
         <input id="l-email" type="email" autocomplete="username" placeholder="you@example.com">
         <label for="l-pass" data-i18n="password">Password</label>
-        <input id="l-pass" type="password" autocomplete="current-password">
+        <div class="pass-wrap">
+          <input id="l-pass" type="password" autocomplete="current-password">
+          <button type="button" class="eye" data-eye="l-pass" data-i18n-aria="show_password" aria-label="Show password">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
         <div class="msg" id="l-msg"></div>
         <button class="btn" style="width:100%;margin-top:6px" data-i18n="login_btn">Log in</button>
       </form>
@@ -66,7 +71,14 @@
         <label for="r-email" data-i18n="email">Email</label>
         <input id="r-email" type="email" placeholder="you@example.com">
         <div class="two">
-          <div><label for="r-pass" data-i18n="password">Password</label><input id="r-pass" type="password" autocomplete="new-password"></div>
+          <div><label for="r-pass" data-i18n="password">Password</label>
+            <div class="pass-wrap">
+              <input id="r-pass" type="password" autocomplete="new-password">
+              <button type="button" class="eye" data-eye="r-pass" data-i18n-aria="show_password" aria-label="Show password">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
           <div><label for="r-phone" data-i18n="phone_optional">Phone (optional)</label><input id="r-phone"></div>
         </div>
         <div class="msg" id="r-msg"></div>
