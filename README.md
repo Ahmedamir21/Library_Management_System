@@ -112,7 +112,7 @@ GitDiagram builds the diagram automatically from the file tree, the README and a
 
 ## Online version and installable app (PWA)
 
-Live version: **https://library-management-system-ahmedamir21.vercel.app**
+Live version: **https://zewail-library.vercel.app**
 
 The online copy runs the same Flask app on Vercel with a PostgreSQL database on Supabase, so it is reachable from any device. The local version below still works exactly the same way (it is the recommended way to run the project in the lab or during the discussion).
 
