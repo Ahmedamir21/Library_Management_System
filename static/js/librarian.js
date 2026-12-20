@@ -63,11 +63,10 @@ async function renderOverview() {
     chartCard(t('borrowings_6_months'), s.months.map(m => ({ label: m.label, count: m.count }))) +
     '</div>' +
     '<div class="card"><h3 style="margin-top:0;font-weight:400">' + t('download_records') + '</h3>' +
-    '<div class="form-row" style="grid-template-columns: 1fr 1fr auto">' +
-      '<div><label>' + t('table') + '</label><select id="exportKind">' +
+    '<div class="form-row" style="grid-template-columns: 1fr auto">' +
+      '<div><label for="exportKind">' + t('table') + '</label><select id="exportKind">' +
         ['borrowings', 'reservations', 'books', 'members'].map(k => '<option value="' + k + '">' + t(k) + '</option>').join('') +
       '</select></div>' +
-      '<div><label>' + t('format') + '</label><select id="exportFmt"><option value="csv">CSV</option><option value="xlsx">Excel (.xlsx)</option></select></div>' +
       '<button class="btn" id="exportGo">' + t('download') + '</button>' +
     '</div></div>' +
     '<div class="card"><h3 style="margin-top:0;font-weight:400">' + t('overdue_books') + '</h3>' +
@@ -77,7 +76,12 @@ async function renderOverview() {
         '</tbody></table>'
       : '<div class="empty">' + t('nothing_overdue') + '</div>') + '</div>';
   document.getElementById('exportGo').onclick = () => {
-    window.location = '/api/export/' + document.getElementById('exportKind').value + '.' + document.getElementById('exportFmt').value;
+    const kind = document.getElementById('exportKind').value;
+    const dlg = document.getElementById('exportDlg');
+    document.getElementById('exportTitle').textContent = t('download_records') + ' · ' + t(kind);
+    document.getElementById('exportCsv').onclick = () => { dlg.close(); window.location = '/api/export/' + kind + '.csv'; };
+    document.getElementById('exportXlsx').onclick = () => { dlg.close(); window.location = '/api/export/' + kind + '.xlsx'; };
+    dlg.showModal();
   };
 }
 

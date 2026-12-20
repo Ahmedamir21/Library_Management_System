@@ -37,6 +37,15 @@
     </div>
   </form>
 </dialog>
+
+<dialog id="exportDlg">
+  <h3 id="exportTitle">Download</h3>
+  <p class="who" data-i18n="choose_format">Choose the format of the file</p>
+  <div class="format-actions">
+    <button class="btn ghost" id="exportCsv">CSV</button>
+    <button class="btn" id="exportXlsx">Excel (.xlsx)</button>
+  </div>
+</dialog>
 {% endblock %}
 {% block scripts %}
 <script src="/static/js/librarian.js"></script>
