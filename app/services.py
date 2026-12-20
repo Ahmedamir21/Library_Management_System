@@ -10,6 +10,7 @@ from datetime import date
 import psycopg2
 import qrcode
 import qrcode.image.svg
+from openpyxl import Workbook
 from psycopg2 import errors
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -482,18 +483,45 @@ EXPORTS = {
 }
 
 
+def _csv_cell(value):
+    """Stop a spreadsheet from running a cell as a formula (=, +, -, @ at the start)."""
+    if isinstance(value, str) and value[:1] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + value
+    return value
+
+
 def export_csv(kind):
     """Return (csv text, file name) for one of the tables the librarian can download."""
-    if kind not in EXPORTS:
-        raise LMSError("Unknown export", 404)
-    filename, reader, args = EXPORTS[kind]
-    with get_cursor() as cur:
-        rows = reader(cur, *args)
+    filename, rows = _export_rows(kind)
     buf = io.StringIO()
     if rows:
         writer = csv.DictWriter(buf, fieldnames=list(rows[0].keys()))
         writer.writeheader()
         for row in rows:
-            writer.writerow({k: ("" if v is None else v) for k, v in dict(row).items()})
+            writer.writerow({k: _csv_cell("" if v is None else v) for k, v in dict(row).items()})
     # the BOM makes Excel open the file as UTF-8 (Arabic names stay readable)
     return "\ufeff" + buf.getvalue(), filename
+
+
+def export_xlsx(kind):
+    """The same table as a real Excel file."""
+    filename, rows = _export_rows(kind)
+    wb = Workbook()
+    ws = wb.active
+    ws.title = filename.replace(".csv", "")[:31]
+    if rows:
+        ws.append(list(rows[0].keys()))
+        for row in rows:
+            ws.append([_csv_cell("" if v is None else v) for v in dict(row).values()])
+    buf = io.BytesIO()
+    wb.save(buf)
+    return buf.getvalue(), filename.replace(".csv", ".xlsx")
+
+
+def _export_rows(kind):
+    if kind not in EXPORTS:
+        raise LMSError("Unknown export", 404)
+    filename, reader, args = EXPORTS[kind]
+    with get_cursor() as cur:
+        rows = reader(cur, *args)
+    return filename, rows

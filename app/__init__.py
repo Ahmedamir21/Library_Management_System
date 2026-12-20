@@ -433,12 +433,18 @@ def create_app():
     def api_stats():
         return jsonify(svc.stats())
 
-    @app.get("/api/export/<kind>.csv")
+    @app.get("/api/export/<kind>.<fmt>")
     @api_login_required("librarian")
-    def api_export(kind):
-        text, filename = svc.export_csv(kind)
-        return Response(text, mimetype="text/csv",
-                        headers={"Content-Disposition": 'attachment; filename="' + filename + '"'})
+    def api_export(kind, fmt):
+        if fmt == "csv":
+            text, filename = svc.export_csv(kind)
+            return Response(text, mimetype="text/csv",
+                            headers={"Content-Disposition": 'attachment; filename="' + filename + '"'})
+        if fmt == "xlsx":
+            data, filename = svc.export_xlsx(kind)
+            return Response(data, mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                            headers={"Content-Disposition": 'attachment; filename="' + filename + '"'})
+        raise LMSError("Unknown export format", 404)
 
     # ---------- PWA ----------
 

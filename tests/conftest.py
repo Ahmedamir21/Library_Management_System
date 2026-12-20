@@ -31,7 +31,10 @@ def _run_sql_file(cur, name):
 
 
 @pytest.fixture(autouse=True)
-def fresh_db():
+def fresh_db(request):
+    if "e2e" in request.node.nodeid:
+        yield
+        return
     conn = psycopg2.connect(TEST_URL)
     cur = conn.cursor()
     _run_sql_file(cur, "schema.sql")
@@ -131,3 +134,6 @@ def pytest_sessionfinish(session, exitstatus):
     RESULTS.sort(key=lambda r: r["id"])
     with open(out, "w", encoding="utf-8") as f:
         json.dump(RESULTS, f, indent=2, ensure_ascii=False)
+
+# e2e/ needs a running server and Playwright: run it with pytest tests/e2e on purpose
+collect_ignore = ["e2e"]
