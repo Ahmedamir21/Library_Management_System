@@ -110,6 +110,21 @@ GitDiagram builds the diagram automatically from the file tree, the README and a
 - Renewal: a borrowed book can be renewed once for 7 more days, unless another member is waiting for it
 - Reservations: a member can join the queue for a book with no free copies, and a returned copy goes to the first member in the queue
 
+## Online version and installable app (PWA)
+
+Live version: **https://library-management-system-ahmedamir21.vercel.app**
+
+The online copy runs the same Flask app on Vercel with a PostgreSQL database on Supabase, so it is reachable from any device. The local version below still works exactly the same way (it is the recommended way to run the project in the lab or during the discussion).
+
+The web app is also a PWA (Progressive Web App), so it can be installed like a normal app:
+
+- Android / Windows / Linux (Chrome or Edge): open the site, then use the install icon in the address bar, or the browser menu -> "Install app".
+- iPhone / iPad (Safari): Share -> "Add to Home Screen".
+
+Once installed it opens in its own window with the library icon. The pages you already visited keep working offline; anything that reads or changes data still needs the network.
+
+The deployment configuration is in `vercel.json` and `api/index.py`. On the hosting project, `DATABASE_URL` (the PostgreSQL connection string) and `SECRET_KEY` must be set as environment variables.
+
 ## Prerequisites
 
 - Python 3.10 or newer
