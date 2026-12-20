@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Library{% endblock %}</title>
+  <link rel="manifest" href="/static/manifest.webmanifest">
+  <meta name="theme-color" content="#08100e">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Library">
+  <link rel="icon" type="image/png" sizes="32x32" href="/static/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Library <b>Hall</b></div>
+    <nav class="nav">
+      <a href="/hall" class="{{ 'active' if active == 'hall' }}">Hall</a>
+      {% if user.role == 'member' %}
+      <a href="/my-books" class="{{ 'active' if active == 'mine' }}">My books</a>
+      {% else %}
+      <a href="/librarian" class="{{ 'active' if active == 'panel' }}">Librarian panel</a>
+      {% endif %}
+    </nav>
+    <div class="who"><b>{{ user.name }}</b> · {{ user.role }}</div>
+    <button class="btn ghost small" onclick="logout()">Log out</button>
+  </header>
+  {% block content %}{% endblock %}
+  <script src="/static/js/common.js"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
