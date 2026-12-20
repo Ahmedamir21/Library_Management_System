@@ -20,16 +20,16 @@ def test_wrong_password(client, note):
 
 @case("TC-15", "Register with a bad email", "400 Email format is not valid", "Missing or invalid input")
 def test_bad_email(client, query, note):
-    r = client.post("/api/register", json={"full_name": "X Y", "email": "not-an-email", "password": "secret1"})
+    r = client.post("/api/register", json={"full_name": "X Y", "email": "not-an-email", "password": "secret12"})
     note(f"{r.status_code}, '{r.get_json()['error']}'")
     assert r.status_code == 400 and "Email" in r.get_json()["error"]
 
 
-@case("TC-16", "Register with a short password", "400 and a message about 6 characters", "Missing or invalid input")
+@case("TC-16", "Register with a short password", "400 and a message about 8 characters", "Missing or invalid input")
 def test_short_password(client, note):
     r = client.post("/api/register", json={"full_name": "X Y", "email": "x@y.com", "password": "123"})
     note(f"{r.status_code}, '{r.get_json()['error']}'")
-    assert r.status_code == 400 and "6" in r.get_json()["error"]
+    assert r.status_code == 400 and "8" in r.get_json()["error"]
 
 
 @case("TC-17", "Add a book with an invalid ISBN", "400 and no book added", "Missing or invalid input")
@@ -90,7 +90,7 @@ def test_number_password_register(client, query, note):
 @case("TC-42", "Wrong types: number as a name, decimal copies, decimal book id",
       "400 for all three and nothing saved", "Missing or invalid input")
 def test_wrong_types(client, mona, librarian, query, note):
-    reg = client.post("/api/register", json={"full_name": 12345, "email": "num.name@example.com", "password": "secret1"})
+    reg = client.post("/api/register", json={"full_name": 12345, "email": "num.name@example.com", "password": "secret12"})
     book = librarian.post("/api/books", json={"title": "T", "author": "A", "isbn": "9780000000001", "category_id": 1, "total_copies": 2.9})
     borrow = mona.post("/api/borrow", json={"book_id": 1.9})
     members = query("SELECT COUNT(*) FROM members")[0][0]

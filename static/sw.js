@@ -1,7 +1,7 @@
 // Service worker: makes the app installable and keeps the pages it already
 // visited working when the network is down. The API is never cached, so data
 // is always fresh.
-const CACHE = 'library-shell-v2';
+const CACHE = 'library-shell-v3';
 const SHELL = [
   '/static/css/style.css',
   '/static/js/common.js',
@@ -32,6 +32,13 @@ self.addEventListener('activate', (event) => {
       .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
+});
+
+self.addEventListener('message', (event) => {
+  // the page asks to forget cached pages after logout
+  if (event.data && event.data.type === 'clear-cache') {
+    event.waitUntil(caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k)))));
+  }
 });
 
 self.addEventListener('fetch', (event) => {

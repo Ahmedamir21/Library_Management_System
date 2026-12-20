@@ -12,6 +12,11 @@ from .db import get_cursor
 
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
+MAX_COPIES = 10000       # most copies a single book can have
+MAX_ID = 2147483647      # PostgreSQL integer limit, bigger ids only cause errors
+MIN_PASSWORD = 8
+MAX_PASSWORD = 128
+
 # PostgreSQL 18+ reports an ON DELETE RESTRICT block as RestrictViolation (23001);
 # older versions reported ForeignKeyViolation (23503). Handle both.
 RESTRICT_ERRORS = (errors.ForeignKeyViolation, errors.RestrictViolation)
@@ -40,7 +45,7 @@ def clean_text(value, field, max_len, required=True):
     return value
 
 
-def to_int(value, field, minimum=None):
+def to_int(value, field, minimum=None, maximum=None):
     # Accept JSON integers and whole-number strings only. Booleans and decimals
     # like 2.9 are refused instead of being silently truncated.
     if isinstance(value, bool):
@@ -53,6 +58,8 @@ def to_int(value, field, minimum=None):
         raise LMSError(f"{field} must be a whole number")
     if minimum is not None and number < minimum:
         raise LMSError(f"{field} must be at least {minimum}")
+    if maximum is not None and number > maximum:
+        raise LMSError(f"{field} must be at most {maximum}")
     return number
 
 
@@ -73,6 +80,9 @@ def login(role, email, password):
         raise LMSError("Password is required")
     if not isinstance(password, str):
         raise LMSError("Password must be text")
+    if len(password) > MAX_PASSWORD:
+        # too long to be a real password: refuse before hashing it
+        raise LMSError("Wrong email or password", 401)
     with get_cursor() as cur:
         user = da.find_user_by_email(cur, role, email)
     # same message for wrong email and wrong password
@@ -86,8 +96,10 @@ def register_member(full_name, email, password, phone):
     email = check_email(email)
     phone = clean_text(phone, "Phone", 20, required=False) or None
     # check the type before len(), otherwise a JSON number for password crashes with 500
-    if not isinstance(password, str) or len(password) < 6:
-        raise LMSError("Password must be at least 6 characters")
+    if not isinstance(password, str) or len(password) < MIN_PASSWORD:
+        raise LMSError(f"Password must be at least {MIN_PASSWORD} characters")
+    if len(password) > MAX_PASSWORD:
+        raise LMSError(f"Password must be at most {MAX_PASSWORD} characters")
     try:
         with get_cursor() as cur:
             m = da.insert_member(cur, full_name, email, generate_password_hash(password), phone)
@@ -100,7 +112,7 @@ def register_member(full_name, email, password, phone):
 
 def search_books(q, category_id):
     q = (q or "").strip()[:100]
-    cat = to_int(category_id, "Category") if category_id not in (None, "") else None
+    cat = to_int(category_id, "Category", maximum=MAX_ID) if category_id not in (None, "") else None
     with get_cursor() as cur:
         return da.search_books(cur, q, cat)
 
@@ -120,8 +132,8 @@ def _book_fields(data):
     # ISBN-10 is 9 digits and a digit or X; ISBN-13 is 13 digits
     if not (re.fullmatch(r"\d{13}", isbn) or re.fullmatch(r"\d{9}[\dXx]", isbn)):
         raise LMSError("ISBN must be 10 characters (last may be X) or 13 digits")
-    category_id = to_int(data.get("category_id"), "Category")
-    total = to_int(data.get("total_copies"), "Total copies", 0)
+    category_id = to_int(data.get("category_id"), "Category", maximum=MAX_ID)
+    total = to_int(data.get("total_copies"), "Total copies", 0, MAX_COPIES)
     return title, author, isbn, category_id, total
 
 
@@ -225,7 +237,7 @@ def _offer_copies(cur, book_id):
 
 def _create_borrow(book_id, member_id, librarian_id, status):
     """Insert the borrowing row and lower available_copies in ONE transaction."""
-    book_id = to_int(book_id, "Book")
+    book_id = to_int(book_id, "Book", maximum=MAX_ID)
     try:
         with get_cursor() as cur:
             book = da.lock_book(cur, book_id)           # row lock
@@ -250,7 +262,7 @@ def request_borrow(member_id, book_id):
 
 
 def direct_borrow(librarian_id, member_id, book_id):
-    member_id = to_int(member_id, "Member")
+    member_id = to_int(member_id, "Member", maximum=MAX_ID)
     return _create_borrow(book_id, member_id, librarian_id, "Borrowed")
 
 
@@ -316,7 +328,7 @@ def renew(borrow_id, member_id):
 
 
 def reserve(member_id, book_id):
-    book_id = to_int(book_id, "Book")
+    book_id = to_int(book_id, "Book", maximum=MAX_ID)
     with get_cursor() as cur:
         book = da.lock_book(cur, book_id)
         if not book:

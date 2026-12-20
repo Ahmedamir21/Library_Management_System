@@ -43,7 +43,9 @@ def fresh_db():
 
 @pytest.fixture
 def app():
-    return create_app()
+    a = create_app()
+    a.config["TESTING"] = True  # turns off the CSRF and login-limit guards in the tests
+    return a
 
 
 @pytest.fixture
@@ -73,7 +75,7 @@ def _login(app, role, email, password):
 
 @pytest.fixture
 def librarian(app):
-    return _login(app, "librarian", "librarian@example.com", "librarian123")
+    return _login(app, "librarian", "Library@gmail.com", "Library1234@")
 
 
 @pytest.fixture

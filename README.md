@@ -248,7 +248,7 @@ Optional environment variables:
 
 | Role      | Email                 | Password     |
 |-----------|-----------------------|--------------|
-| Librarian | librarian@example.com | librarian123 |
+| Librarian | Library@gmail.com     | Library1234@ |
 | Member    | mona@example.com      | member123    |
 | Member    | omar@example.com      | member123    |
 | Member    | laila@example.com     | member123    |
@@ -387,4 +387,7 @@ Everyone studies their own part and explains it to the TA.
 
 - Passwords are hashed with Werkzeug and never stored or returned as plain text.
 - All SQL uses parameters, so input is never placed into the query text. The search escapes `%`, `_` and `\` so they are matched as normal characters.
-- The session cookie is HttpOnly and SameSite=Lax. Every state-changing route is a POST that reads JSON, and browsers do not send a cross-site JSON POST with the cookie, so there is no CSRF token. If the app ever accepts form posts, a token should be added.
+- The session cookie is HttpOnly, SameSite=Lax, and Secure on the deployed HTTPS site. A CSRF token (`X-CSRF-Token` header, from the `csrf-token` meta tag) is checked on every POST/PUT/DELETE, in addition to the JSON-only API.
+- Login is limited to 10 attempts per minute per address (kept in memory, so on a serverless host each instance counts separately).
+- Every response carries `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy` and a Content-Security-Policy; HTML pages are sent with `Cache-Control: no-store` so private pages are not cached.
+- Passwords are 8 to 128 characters. Supabase Row Level Security is not enabled yet (the app does not expose the Supabase client key). The full audit is in `docs/AUDIT_REPORT.md`.

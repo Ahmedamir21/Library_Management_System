@@ -37,8 +37,8 @@ INSERT INTO books (title, author, isbn, category_id, total_copies, available_cop
     ('Mindset',                            'Carol S. Dweck',     '9780345472328', 6, 2, 2);
 
 INSERT INTO librarians (full_name, email, password_hash) VALUES
-    ('Sara Hassan', 'librarian@example.com',
-     'scrypt:32768:8:1$ucai27tjbrbxidGC$bf92e72922f86335ea839ca57adcd1afcc5d5ac118a7d9a4b5e0007a02bac1492ef642671b94e2b694613699f9e47357a8accce695045e498623d9fb0b055a7c');
+    ('Sara Hassan', 'library@gmail.com',
+     'scrypt:32768:8:1$n8nn4nhfsl5yZp5d$ddebef3d92be72f1ebd55042fbd903f9dbeabc4ba42de89b9219fdff2af392be3e3a054c769b95efe4a64b059f8703857c1f7854c70ef8480acc1ceb48608bc2');
 
 INSERT INTO members (full_name, email, password_hash, phone) VALUES
     ('Mona Adel',  'mona@example.com',  'scrypt:32768:8:1$eSwdzzCchijYFeoO$93a169cbf19984e3bb335fb99d6439a2ca152ba28733433015c0e95908c7095de12763fb120a14fb32ac5ded1c29b097e8baa611707ebb8edcf6cb032e375341', '01000000001'),

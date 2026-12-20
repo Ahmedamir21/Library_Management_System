@@ -32,7 +32,7 @@ def test_duplicate_borrow(omar, query, note):
 
 @case("TC-24", "Register with an email that already exists", "409 already registered", "Business rule")
 def test_duplicate_email(client, note):
-    r = client.post("/api/register", json={"full_name": "Mona Two", "email": "mona@example.com", "password": "secret1"})
+    r = client.post("/api/register", json={"full_name": "Mona Two", "email": "mona@example.com", "password": "secret12"})
     note(f"{r.status_code} '{r.get_json()['error']}'")
     assert r.status_code == 409
 

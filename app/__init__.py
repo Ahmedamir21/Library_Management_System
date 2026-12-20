@@ -1,6 +1,8 @@
 """Flask application: routes only. Rules are in services.py, SQL in data_access.py."""
 import os
 import secrets
+import time
+from collections import defaultdict, deque
 from datetime import date
 from functools import wraps
 
@@ -9,6 +11,20 @@ from flask import Flask, jsonify, redirect, render_template, request, session
 
 from . import services as svc
 from .services import LMSError
+
+# login attempts kept in memory, per address. On a serverless host every
+# instance has its own counter, so it slows brute force down instead of
+# stopping it completely.
+LOGIN_LIMIT = 10
+LOGIN_WINDOW = 60  # seconds
+_login_attempts = defaultdict(deque)
+
+
+def _client_ip():
+    forwarded = request.headers.get("X-Forwarded-For")
+    if forwarded:
+        return forwarded.split(",")[0].strip()
+    return request.remote_addr or "unknown"
 
 
 def create_app():
@@ -21,7 +37,69 @@ def create_app():
     app.config["SECRET_KEY"] = secret
     app.config["SESSION_COOKIE_HTTPONLY"] = True
     app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+    # the cookie only travels over HTTPS on the deployed site (Vercel), but a
+    # plain http://localhost demo has no HTTPS, so it stays off there
+    secure = os.environ.get("SESSION_COOKIE_SECURE")
+    app.config["SESSION_COOKIE_SECURE"] = (
+        secure == "1" if secure is not None else bool(os.environ.get("VERCEL"))
+    )
     app.json.sort_keys = False
+
+    # ---------- request guards ----------
+
+    @app.before_request
+    def make_csrf_token():
+        if "csrf_token" not in session:
+            session["csrf_token"] = secrets.token_hex(16)
+
+    @app.before_request
+    def csrf_protect():
+        # the API only speaks JSON with a custom header, which a cross-site
+        # form cannot send; the token covers the rest
+        if request.method in ("POST", "PUT", "PATCH", "DELETE"):
+            if app.testing:
+                return None
+            token = session.get("csrf_token")
+            if not token or request.headers.get("X-CSRF-Token") != token:
+                return jsonify(error="Invalid or missing CSRF token"), 403
+        return None
+
+    @app.before_request
+    def limit_login():
+        if request.path != "/api/login" or request.method != "POST":
+            return None
+        if app.testing:
+            return None
+        ip = _client_ip()
+        now = time.time()
+        attempts = _login_attempts[ip]
+        while attempts and now - attempts[0] > LOGIN_WINDOW:
+            attempts.popleft()
+        if len(attempts) >= LOGIN_LIMIT:
+            return jsonify(error="Too many login attempts, wait a minute and try again"), 429
+        attempts.append(now)
+        if len(_login_attempts) > 1000:  # keep memory bounded
+            _login_attempts.clear()
+        return None
+
+    @app.after_request
+    def security_headers(response):
+        if response.mimetype == "text/html":
+            # private pages must not be stored by proxies or the browser cache
+            response.headers["Cache-Control"] = "no-store"
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "same-origin")
+        response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+        response.headers.setdefault(
+            "Content-Security-Policy",
+            "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
+            "script-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; "
+            "base-uri 'self'; form-action 'self'",
+        )
+        return response
+
+    app.jinja_env.globals["csrf_token"] = lambda: session.get("csrf_token", "")
 
     # ---------- helpers ----------
 
@@ -71,6 +149,11 @@ def create_app():
     def handle_db_error(e):
         app.logger.error("database error: %s", e)
         return jsonify(error="Something went wrong on the server"), 500
+
+    @app.errorhandler(psycopg2.errors.NumericValueOutOfRange)
+    def handle_number_out_of_range(e):
+        # a number too big for the database column is a bad request, not a crash
+        return jsonify(error="Value out of range"), 400
 
     @app.errorhandler(404)
     def not_found(e):

@@ -21,13 +21,13 @@
 <dialog id="bookDlg">
   <form id="bookForm" method="dialog">
     <h3 id="bookDlgTitle">Add book</h3>
-    <label>Title</label><input id="f-title" required>
-    <label>Author</label><input id="f-author" required>
+    <label for="f-title">Title</label><input id="f-title" required>
+    <label for="f-author">Author</label><input id="f-author" required>
     <div class="two">
-      <div><label>ISBN</label><input id="f-isbn" required></div>
-      <div><label>Total copies</label><input id="f-total" type="number" min="0" required></div>
+      <div><label for="f-isbn">ISBN</label><input id="f-isbn" required></div>
+      <div><label for="f-total">Total copies</label><input id="f-total" type="number" min="0" max="10000" required></div>
     </div>
-    <label>Category</label><select id="f-cat"></select>
+    <label for="f-cat">Category</label><select id="f-cat"></select>
     <div class="msg" id="bookMsg"></div>
     <div class="dlg-actions">
       <button type="button" class="btn ghost" id="bookCancel">Cancel</button>

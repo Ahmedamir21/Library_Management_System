@@ -116,5 +116,5 @@ Everyone studies their own part and explains it to the TA.
 2. Log in as `omar@example.com`, open Computer Science, pick Operating System Concepts and request it (success).
 3. Show the row in the database: `SELECT * FROM borrowing ORDER BY borrow_id DESC LIMIT 2;`
 4. Log in as `laila@example.com` in another window. The book has 0 copies, so press Reserve (queue position 1).
-5. Log in as `librarian@example.com`, approve Omar's request, then record the return. Laila now has a Pending request for the book, and her reservation shows Fulfilled in the database.
+5. Log in as `Library@gmail.com`, approve Omar's request, then record the return. Laila now has a Pending request for the book, and her reservation shows Fulfilled in the database.
 6. As Omar, open My books and renew 1984. A second try shows the "already renewed once" message.

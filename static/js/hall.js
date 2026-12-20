@@ -73,7 +73,7 @@ function drawHall() {
     const total = books.reduce((s, b) => s + b.total_copies, 0);
     const free = books.reduce((s, b) => s + b.available_copies, 0);
     const ratio = total ? free / total : 0;
-    h += '<g class="section' + (ratio < 0.4 ? ' low' : '') + '" data-id="' + c.category_id + '" transform="translate(' + x + ',' + y + ')">' +
+    h += '<g class="section' + (ratio < 0.4 ? ' low' : '') + '" data-id="' + c.category_id + '" transform="translate(' + x + ',' + y + ')" tabindex="0" role="button" aria-label="Open ' + esc(c.name) + '">' +
          '<rect class="card" width="180" height="72" rx="14"/>' +
          '<text class="name" x="16" y="28">' + esc(c.name) + '</text>' +
          '<text class="count" x="16" y="46">' + books.length + ' books · ' + free + ' of ' + total + ' copies free</text>' +
@@ -86,6 +86,13 @@ function drawHall() {
 
   svg.querySelectorAll('.section').forEach(g => {
     g.onclick = () => openSection(Number(g.dataset.id), g);
+    // keyboard users: Tab reaches each section, Enter or Space opens it
+    g.onkeydown = (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        openSection(Number(g.dataset.id), g);
+      }
+    };
   });
 }
 
@@ -169,9 +176,12 @@ function renderDetail() {
   const b = selected;
   if (!b) return;
   let dots = '';
-  for (let i = 0; i < b.total_copies; i++) {
+  // draw at most 100 dots: a book with thousands of copies must not freeze the page
+  const shown = Math.min(b.total_copies, 100);
+  for (let i = 0; i < shown; i++) {
     dots += '<span class="dot' + (i < b.available_copies ? ' free' : '') + '"></span>';
   }
+  if (b.total_copies > shown) dots += '<span class="hint-text">+' + (b.total_copies - shown) + ' more</span>';
   let action = '';
   if (ROLE === 'member') {
     if (myActive.has(b.book_id)) {

@@ -12,7 +12,7 @@ def copies(query, book_id):
 @case("TC-01", "Librarian login", "200 and role librarian", "Valid input")
 def test_librarian_login(app, note):
     r = app.test_client().post("/api/login", json={
-        "role": "librarian", "email": "librarian@example.com", "password": "librarian123"})
+        "role": "librarian", "email": "Library@gmail.com", "password": "Library1234@"})
     note(f"{r.status_code}, role {r.get_json()['role']}")
     assert r.status_code == 200 and r.get_json()["role"] == "librarian"
 
@@ -28,7 +28,7 @@ def test_member_login(app, note):
 @case("TC-03", "Register a new member", "201 and a new row in members", "Valid input")
 def test_register(client, query, note):
     r = client.post("/api/register", json={
-        "full_name": "Test Student", "email": "Test.Student@Example.com", "password": "secret1"})
+        "full_name": "Test Student", "email": "Test.Student@Example.com", "password": "secret12"})
     rows = query("SELECT email FROM members WHERE email = 'test.student@example.com'")
     note(f"{r.status_code}, {len(rows)} row saved (email stored in lower case)")
     assert r.status_code == 201 and len(rows) == 1

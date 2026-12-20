@@ -8,7 +8,7 @@ Before the discussion: run `python database/setup_db.py` so the sample data is f
 4. Show the stored result in psql:
    `SELECT borrow_id, book_id, member_id, status FROM borrowing ORDER BY borrow_id DESC LIMIT 1;`
    `SELECT available_copies FROM books WHERE book_id = 5;` (now 0)
-5. Log in as the librarian (librarian@example.com / librarian123), Requests tab, approve the request.
+5. Log in as the librarian (Library@gmail.com / Library1234@), Requests tab, approve the request.
 6. Log in as another member (omar@example.com / member123) and request the same book. The error "Book not available" appears. Run the two queries again to show nothing changed.
 7. Show the tests: `python -m pytest tests -q` (42 passed). Mention TC-34 (two members, last copy) and TC-36 (failure in the middle of a borrow rolls back).
 

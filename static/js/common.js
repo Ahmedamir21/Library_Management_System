@@ -4,11 +4,14 @@ async function api(path, options) {
   options = options || {};
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 10000);   // do not wait forever
+  const headers = { 'Content-Type': 'application/json' };
+  const csrf = document.querySelector('meta[name="csrf-token"]');
+  if (csrf) headers['X-CSRF-Token'] = csrf.getAttribute('content');
   let res;
   try {
     res = await fetch('/api' + path, {
       method: options.method || 'GET',
-      headers: { 'Content-Type': 'application/json' },
+      headers: headers,
       credentials: 'same-origin',
       body: options.body ? JSON.stringify(options.body) : undefined,
       signal: controller.signal,
@@ -65,6 +68,12 @@ function statusBadge(b) {
 
 async function logout() {
   await api('/logout', { method: 'POST' });
+  // the PWA cache keeps copies of private pages: clear it before leaving
+  try {
+    if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+      navigator.serviceWorker.controller.postMessage({ type: 'clear-cache' });
+    }
+  } catch (e) { /* the cache is optional */ }
   location.href = '/login';
 }
 
