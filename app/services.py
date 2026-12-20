@@ -1,6 +1,8 @@
 """Business logic tier: validation and the borrowing rules.
 Every function opens its own database transaction and raises LMSError when
 a request is not valid, so the route can send a clear error back."""
+import csv
+import io
 import re
 
 import psycopg2
@@ -380,3 +382,28 @@ def members():
 def dashboard():
     with get_cursor() as cur:
         return da.dashboard_numbers(cur)
+
+
+EXPORTS = {
+    "borrowings": ("borrowings.csv", da.list_borrowings, ()),
+    "reservations": ("reservations.csv", da.list_reservations, ()),
+    "books": ("books.csv", da.search_books, ("", None)),
+    "members": ("members.csv", da.list_members, ()),
+}
+
+
+def export_csv(kind):
+    """Return (csv text, file name) for one of the tables the librarian can download."""
+    if kind not in EXPORTS:
+        raise LMSError("Unknown export", 404)
+    filename, reader, args = EXPORTS[kind]
+    with get_cursor() as cur:
+        rows = reader(cur, *args)
+    buf = io.StringIO()
+    if rows:
+        writer = csv.DictWriter(buf, fieldnames=list(rows[0].keys()))
+        writer.writeheader()
+        for row in rows:
+            writer.writerow({k: ("" if v is None else v) for k, v in dict(row).items()})
+    # the BOM makes Excel open the file as UTF-8 (Arabic names stay readable)
+    return "\ufeff" + buf.getvalue(), filename

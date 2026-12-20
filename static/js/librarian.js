@@ -57,6 +57,11 @@ async function renderOverview() {
     tile(d.books, 'Books') + tile(d.total_copies, 'Total copies') + tile(d.available_copies, 'Available copies') +
     tile(d.borrowed, 'Borrowed now') + tile(d.pending, 'Pending requests', d.pending > 0) +
     tile(d.overdue, 'Overdue', d.overdue > 0) + tile(d.waiting, 'Waiting in queues') + tile(d.members, 'Members') + '</div>' +
+    '<div class="card"><h3 style="margin-top:0;font-weight:400">Download the records (CSV)</h3>' +
+    '<div class="row-actions" style="justify-content:flex-start;gap:8px">' +
+    ['borrowings', 'reservations', 'books', 'members'].map(k =>
+      '<a class="btn ghost small" href="/api/export/' + k + '.csv" download>' + k[0].toUpperCase() + k.slice(1) + '</a>').join('') +
+    '</div></div>' +
     '<div class="card"><h3 style="margin-top:0;font-weight:400">Overdue books</h3>' +
     (overdue.length
       ? '<table><thead><tr><th>Book</th><th>Member</th><th>Due</th></tr></thead><tbody>' +

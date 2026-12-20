@@ -7,7 +7,7 @@ from datetime import date
 from functools import wraps
 
 import psycopg2
-from flask import Flask, jsonify, redirect, render_template, request, session
+from flask import Flask, Response, jsonify, redirect, render_template, request, session
 
 from . import services as svc
 from .services import LMSError
@@ -356,6 +356,13 @@ def create_app():
     @api_login_required("librarian")
     def api_dashboard():
         return jsonify(svc.dashboard())
+
+    @app.get("/api/export/<kind>.csv")
+    @api_login_required("librarian")
+    def api_export(kind):
+        text, filename = svc.export_csv(kind)
+        return Response(text, mimetype="text/csv",
+                        headers={"Content-Disposition": 'attachment; filename="' + filename + '"'})
 
     # ---------- PWA ----------
 
