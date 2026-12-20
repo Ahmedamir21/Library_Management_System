@@ -318,10 +318,12 @@ database/
   seed.sql          SQL sample data (INSERT statements)
   setup_db.py       convenience script: creates the database and runs both SQL files
 templates/          HTML pages
-tests/              pytest test cases (Phase 3)
-static/             CSS and JavaScript
+tests/              pytest test cases (Phase 3, 42 cases)
+e2e/                browser smoke tests (Playwright, needs the app running)
+static/             CSS, JavaScript and the PWA files (manifest, service worker, icons)
 docs/               report with screenshots
-run.py              starts the server
+index.py            entry point used by Vercel (the local server uses run.py)
+run.py              starts the local server
 ```
 
 ## Main API routes
@@ -379,9 +381,8 @@ Everyone studies their own part and explains it to the TA.
 ## Known limitations
 
 - The due date is counted from the day the member sends the request (14 days), as FR-05 describes, not from the day the librarian approves it. A request that waits for approval therefore leaves fewer days.
-- A member cannot cancel a Pending request. The librarian rejects it instead, which gives the copy back. Members can cancel their own Waiting reservations.
 - A member cannot renew an overdue book. They return it first.
-- The automated tests cover the server and the database. The web pages were checked by hand (screenshots in the report), there are no browser tests. The concurrency test uses two requests at the same time, it is not a load test.
+- The automated tests cover the server and the database, and e2e/ has two browser smoke tests (see e2e/README.md). The concurrency test uses a few requests at the same time, it is not a load test.
 - The server is the Flask development server. It is fine for the lab and the demo, not for production.
 - The database is created by `setup_db.py` and not by migrations. For this project the schema is small and fixed, and a reset is acceptable. A real system would use migrations.
 

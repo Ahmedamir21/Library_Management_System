@@ -68,6 +68,19 @@ function statusBadge(b) {
   return html;
 }
 
+function sortList(list, key, dir) {
+  const sign = dir === 'desc' ? -1 : 1;
+  return list.slice().sort((a, b) => {
+    const x = a[key];
+    const y = b[key];
+    if (x == null && y == null) return 0;
+    if (x == null) return 1;
+    if (y == null) return -1;
+    if (typeof x === 'number' && typeof y === 'number') return (x - y) * sign;
+    return String(x).localeCompare(String(y)) * sign;
+  });
+}
+
 async function logout() {
   await api('/logout', { method: 'POST' });
   // the PWA cache keeps copies of private pages: clear it before leaving

@@ -7,6 +7,7 @@ DROP TABLE IF EXISTS books CASCADE;
 DROP TABLE IF EXISTS categories CASCADE;
 DROP TABLE IF EXISTS members CASCADE;
 DROP TABLE IF EXISTS librarians CASCADE;
+DROP TABLE IF EXISTS activity_log CASCADE;
 
 CREATE TABLE categories (
     category_id SERIAL PRIMARY KEY,
@@ -77,3 +78,25 @@ CREATE UNIQUE INDEX uq_waiting_reservation
 CREATE INDEX idx_books_category   ON books(category_id);
 CREATE INDEX idx_borrowing_member ON borrowing(member_id);
 CREATE INDEX idx_borrowing_book   ON borrowing(book_id);
+
+-- who did what, so the librarian can review the history of the system
+CREATE TABLE activity_log (
+    log_id      SERIAL PRIMARY KEY,
+    actor_role  VARCHAR(10) NOT NULL CHECK (actor_role IN ('member', 'librarian', 'system')),
+    actor_id    INT,
+    action      VARCHAR(40)  NOT NULL,
+    details     VARCHAR(300) NOT NULL DEFAULT '',
+    created_at  TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX idx_activity_created ON activity_log(created_at DESC);
+-- Supabase hardening: the app talks SQL as the database owner and nothing uses
+-- the Supabase client, so enabling RLS with no policies blocks every other role
+-- (anon, authenticated) from reading or writing these tables directly.
+ALTER TABLE categories    ENABLE ROW LEVEL SECURITY;
+ALTER TABLE books         ENABLE ROW LEVEL SECURITY;
+ALTER TABLE members       ENABLE ROW LEVEL SECURITY;
+ALTER TABLE librarians    ENABLE ROW LEVEL SECURITY;
+ALTER TABLE borrowing     ENABLE ROW LEVEL SECURITY;
+ALTER TABLE reservations  ENABLE ROW LEVEL SECURITY;
+ALTER TABLE activity_log  ENABLE ROW LEVEL SECURITY;

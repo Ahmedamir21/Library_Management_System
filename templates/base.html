@@ -31,6 +31,7 @@
       <a href="/hall" class="{{ 'active' if active == 'hall' }}" data-i18n="hall">Hall</a>
       {% if user.role == 'member' %}
       <a href="/my-books" class="{{ 'active' if active == 'mine' }}" data-i18n="my_books_nav">My books</a>
+      <a href="/profile" class="{{ 'active' if active == 'profile' }}" data-i18n="profile">Profile</a>
       {% else %}
       <a href="/librarian" class="{{ 'active' if active == 'panel' }}" data-i18n="librarian_panel">Librarian panel</a>
       {% endif %}

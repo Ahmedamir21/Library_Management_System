@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% set active = 'profile' %}
+{% set page_key = 'page_profile' %}
+{% block title %}Profile{% endblock %}
+{% block content %}
+<div class="page">
+  <h2 data-i18n="profile">My profile</h2>
+  <div class="card" style="max-width:560px;padding:20px 22px 24px">
+    <form id="profile-form">
+      <label for="p-name" data-i18n="full_name">Full name</label>
+      <input id="p-name" autocomplete="name">
+      <label for="p-phone" data-i18n="phone_optional">Phone (optional)</label>
+      <input id="p-phone" autocomplete="tel">
+      <div class="line" style="margin-top:16px"><span data-i18n="email">Email</span><b id="p-email"></b></div>
+
+      <h3 style="margin:22px 0 4px;font-size:17px" data-i18n="change_password">Change password</h3>
+      <label for="p-current" data-i18n="current_password">Current password</label>
+      <input id="p-current" type="password" autocomplete="current-password">
+      <label for="p-new" data-i18n="new_password">New password</label>
+      <input id="p-new" type="password" autocomplete="new-password">
+
+      <div class="msg" id="p-msg"></div>
+      <button class="btn" style="margin-top:10px" data-i18n="save">Save</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="/static/js/profile.js"></script>
+{% endblock %}

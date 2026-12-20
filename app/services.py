@@ -2,10 +2,14 @@
 Every function opens its own database transaction and raises LMSError when
 a request is not valid, so the route can send a clear error back."""
 import csv
+import calendar
 import io
 import re
+from datetime import date
 
 import psycopg2
+import qrcode
+import qrcode.image.svg
 from psycopg2 import errors
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -126,6 +130,15 @@ def get_book(book_id):
     if not book:
         raise LMSError("Book not found", 404)
     return book
+
+
+def book_qr(book_id):
+    """The book ISBN as an SVG QR code, for the label on the shelf."""
+    book = get_book(book_id)
+    image = qrcode.make(book["isbn"], image_factory=qrcode.image.svg.SvgPathImage, box_size=8)
+    buf = io.BytesIO()
+    image.save(buf)
+    return buf.getvalue()
 
 
 def _book_fields(data):
@@ -312,6 +325,23 @@ def return_book(borrow_id, librarian_id):
         return record
 
 
+def cancel_request(borrow_id, member_id):
+    """A member takes back their own Pending request, the copy goes back."""
+    with get_cursor() as cur:
+        row = da.lock_borrow(cur, borrow_id)
+        if not row or row["member_id"] != member_id:
+            raise LMSError("Borrow record not found", 404)
+        if row["status"] != "Pending":
+            raise LMSError(f"Only pending requests can be cancelled (this one is {row['status']})", 409)
+        da.lock_book(cur, row["book_id"])
+        da.set_borrow_status(cur, borrow_id, "Rejected", None)
+        da.change_copies(cur, row["book_id"], +1)        # the copy goes back
+        names = _offer_copies(cur, row["book_id"])
+        record = da.get_borrow(cur, borrow_id)
+        record["offered_to"] = names[0] if names else None
+        return record
+
+
 def renew(borrow_id, member_id):
     with get_cursor() as cur:
         row = da.lock_borrow(cur, borrow_id)
@@ -382,6 +412,66 @@ def members():
 def dashboard():
     with get_cursor() as cur:
         return da.dashboard_numbers(cur)
+
+
+def stats():
+    """Numbers for the two dashboard charts: books per section, borrowings per month."""
+    with get_cursor() as cur:
+        categories = da.books_per_category(cur)
+        per_month = da.borrowings_per_month(cur, 6)
+    today = date.today()
+    months = []
+    for back in range(5, -1, -1):
+        month = today.month - back
+        year = today.year
+        while month <= 0:
+            month += 12
+            year -= 1
+        key = "%04d-%02d" % (year, month)
+        months.append({"label": calendar.month_abbr[month], "count": per_month.get(key, 0)})
+    return {"categories": categories, "months": months}
+
+
+def update_profile(member_id, data):
+    """A member edits their own name, phone and (with the old password) password."""
+    full_name = clean_text(data.get("full_name"), "Full name", 100)
+    phone = clean_text(data.get("phone"), "Phone", 20, required=False) or None
+    new_password = data.get("new_password")
+    current = data.get("current_password")
+    with get_cursor() as cur:
+        row = da.get_member_account(cur, member_id)
+        if not row:
+            raise LMSError("Member not found", 404)
+        password_hash = row["password_hash"]
+        if new_password:
+            if not isinstance(new_password, str) or len(new_password) < MIN_PASSWORD:
+                raise LMSError(f"Password must be at least {MIN_PASSWORD} characters")
+            if len(new_password) > MAX_PASSWORD:
+                raise LMSError(f"Password must be at most {MAX_PASSWORD} characters")
+            if not isinstance(current, str) or not check_password_hash(password_hash, current):
+                raise LMSError("Current password is wrong", 401)
+            password_hash = generate_password_hash(new_password)
+        da.update_member_account(cur, member_id, full_name, phone, password_hash)
+    return {"id": member_id, "name": full_name, "role": "member"}
+
+
+def profile(member_id):
+    with get_cursor() as cur:
+        row = da.get_member_account(cur, member_id)
+    if not row:
+        raise LMSError("Member not found", 404)
+    return {"full_name": row["full_name"], "email": row["email"], "phone": row["phone"]}
+
+
+def log_action(user, action, details=""):
+    """Write one line in the activity log (its own small transaction)."""
+    with get_cursor() as cur:
+        da.insert_activity(cur, user["role"], user["id"], action[:40], (details or "")[:300])
+
+
+def activity(limit=200):
+    with get_cursor() as cur:
+        return da.list_activity(cur, limit)
 
 
 EXPORTS = {

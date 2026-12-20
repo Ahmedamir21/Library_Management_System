@@ -36,6 +36,17 @@ def get_member(cur, member_id):
     return cur.fetchone()
 
 
+def get_member_account(cur, member_id):
+    cur.execute("SELECT member_id, full_name, email, phone, password_hash FROM members WHERE member_id = %s",
+                (member_id,))
+    return cur.fetchone()
+
+
+def update_member_account(cur, member_id, full_name, phone, password_hash):
+    cur.execute("UPDATE members SET full_name = %s, phone = %s, password_hash = %s WHERE member_id = %s",
+                (full_name, phone, password_hash, member_id))
+
+
 # ---------- categories ----------
 
 def list_categories(cur):
@@ -262,3 +273,47 @@ def dashboard_numbers(cur):
         "(SELECT COUNT(*) FROM members) AS members"
     )
     return cur.fetchone()
+
+
+# ---------- statistics for the dashboard charts ----------
+
+def books_per_category(cur):
+    cur.execute(
+        "SELECT c.name, COUNT(b.book_id) AS count "
+        "FROM categories c LEFT JOIN books b ON b.category_id = c.category_id "
+        "GROUP BY c.category_id, c.name ORDER BY c.name"
+    )
+    return cur.fetchall()
+
+
+def borrowings_per_month(cur, months):
+    cur.execute(
+        "SELECT to_char(date_trunc('month', borrow_date), 'YYYY-MM') AS month, COUNT(*) AS count "
+        "FROM borrowing "
+        "WHERE borrow_date >= date_trunc('month', CURRENT_DATE) - (%s - 1) * INTERVAL '1 month' "
+        "GROUP BY 1",
+        (months,),
+    )
+    return {row["month"]: row["count"] for row in cur.fetchall()}
+
+
+# ---------- activity log ----------
+
+def insert_activity(cur, actor_role, actor_id, action, details):
+    cur.execute(
+        "INSERT INTO activity_log (actor_role, actor_id, action, details) VALUES (%s, %s, %s, %s)",
+        (actor_role, actor_id, action, details),
+    )
+
+
+def list_activity(cur, limit=200):
+    cur.execute(
+        "SELECT l.log_id, l.actor_role, l.action, l.details, l.created_at, "
+        "COALESCE(m.full_name, lb.full_name, 'system') AS actor_name "
+        "FROM activity_log l "
+        "LEFT JOIN members m ON l.actor_role = 'member' AND m.member_id = l.actor_id "
+        "LEFT JOIN librarians lb ON l.actor_role = 'librarian' AND lb.librarian_id = l.actor_id "
+        "ORDER BY l.log_id DESC LIMIT %s",
+        (limit,),
+    )
+    return cur.fetchall()

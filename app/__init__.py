@@ -70,17 +70,26 @@ def create_app():
             return None
         if app.testing:
             return None
-        ip = _client_ip()
+        attempts = _login_attempts[_client_ip()]
         now = time.time()
-        attempts = _login_attempts[ip]
         while attempts and now - attempts[0] > LOGIN_WINDOW:
             attempts.popleft()
         if len(attempts) >= LOGIN_LIMIT:
             return jsonify(error="Too many login attempts, wait a minute and try again"), 429
-        attempts.append(now)
-        if len(_login_attempts) > 1000:  # keep memory bounded
-            _login_attempts.clear()
         return None
+
+    @app.after_request
+    def count_failed_login(response):
+        # only wrong passwords count, a normal login or demo is never limited
+        if request.path == "/api/login" and request.method == "POST" and not app.testing:
+            attempts = _login_attempts[_client_ip()]
+            if response.status_code == 401:
+                attempts.append(time.time())
+            elif response.status_code == 200:
+                attempts.clear()
+            if len(_login_attempts) > 1000:  # keep memory bounded
+                _login_attempts.clear()
+        return response
 
     @app.after_request
     def security_headers(response):
@@ -135,6 +144,9 @@ def create_app():
 
     def me():
         return session["user"]
+
+    def log(action, details=""):
+        svc.log_action(me(), action, details)
 
     @app.errorhandler(LMSError)
     def handle_lms_error(e):
@@ -201,6 +213,11 @@ def create_app():
     def librarian_page():
         return render_template("librarian.html", user=me())
 
+    @app.get("/profile")
+    @page_login_required("member")
+    def profile_page():
+        return render_template("profile.html", user=me())
+
     # ---------- auth ----------
 
     @app.post("/api/login")
@@ -208,6 +225,7 @@ def create_app():
         d = body()
         user = svc.login(d.get("email"), d.get("password"))
         session["user"] = user
+        log("login")
         return jsonify(user)
 
     @app.post("/api/register")
@@ -215,6 +233,7 @@ def create_app():
         d = body()
         user = svc.register_member(d.get("full_name"), d.get("email"), d.get("password"), d.get("phone"))
         session["user"] = user
+        log("register", user["name"])
         return jsonify(user), 201
 
     @app.post("/api/logout")
@@ -227,6 +246,19 @@ def create_app():
     def api_me():
         return jsonify(me())
 
+    @app.get("/api/profile")
+    @api_login_required("member")
+    def api_profile():
+        return jsonify(svc.profile(me()["id"]))
+
+    @app.put("/api/profile")
+    @api_login_required("member")
+    def api_update_profile():
+        user = svc.update_profile(me()["id"], body())
+        session["user"] = user          # the top bar shows the new name
+        log("update profile")
+        return jsonify(message="Profile saved", user=user)
+
     # ---------- catalogue ----------
 
     @app.get("/api/categories")
@@ -237,17 +269,22 @@ def create_app():
     @app.post("/api/categories")
     @api_login_required("librarian")
     def api_add_category():
-        return jsonify(svc.add_category(body().get("name"))), 201
+        row = svc.add_category(body().get("name"))
+        log("add category", row["name"])
+        return jsonify(row), 201
 
     @app.put("/api/categories/<int:category_id>")
     @api_login_required("librarian")
     def api_edit_category(category_id):
-        return jsonify(svc.edit_category(category_id, body().get("name")))
+        row = svc.edit_category(category_id, body().get("name"))
+        log("edit category", row["name"])
+        return jsonify(row)
 
     @app.delete("/api/categories/<int:category_id>")
     @api_login_required("librarian")
     def api_delete_category(category_id):
         svc.remove_category(category_id)
+        log("delete category", "id " + str(category_id))
         return jsonify(ok=True)
 
     @app.get("/api/books")
@@ -260,20 +297,30 @@ def create_app():
     def api_book(book_id):
         return jsonify(svc.get_book(book_id))
 
+    @app.get("/api/books/<int:book_id>/qr.svg")
+    @api_login_required()
+    def api_book_qr(book_id):
+        return Response(svc.book_qr(book_id), mimetype="image/svg+xml")
+
     @app.post("/api/books")
     @api_login_required("librarian")
     def api_add_book():
-        return jsonify(svc.add_book(body())), 201
+        book = svc.add_book(body())
+        log("add book", book["title"])
+        return jsonify(book), 201
 
     @app.put("/api/books/<int:book_id>")
     @api_login_required("librarian")
     def api_edit_book(book_id):
-        return jsonify(svc.edit_book(book_id, body()))
+        book = svc.edit_book(book_id, body())
+        log("edit book", book["title"])
+        return jsonify(book)
 
     @app.delete("/api/books/<int:book_id>")
     @api_login_required("librarian")
     def api_delete_book(book_id):
         svc.remove_book(book_id)
+        log("delete book", "id " + str(book_id))
         return jsonify(ok=True)
 
     # ---------- borrowing ----------
@@ -282,6 +329,7 @@ def create_app():
     @api_login_required("member")
     def api_borrow():
         record = svc.request_borrow(me()["id"], body().get("book_id"))
+        log("borrow", record["title"])
         return jsonify(message="Request sent, collect the book from the library", borrowing=record), 201
 
     @app.post("/api/borrow/direct")
@@ -289,6 +337,7 @@ def create_app():
     def api_direct_borrow():
         d = body()
         record = svc.direct_borrow(me()["id"], d.get("member_id"), d.get("book_id"))
+        log("direct borrow", record["title"] + " to " + record["member_name"])
         return jsonify(message="Borrow recorded", borrowing=record), 201
 
     @app.get("/api/borrowings")
@@ -299,12 +348,15 @@ def create_app():
     @app.post("/api/borrowings/<int:borrow_id>/approve")
     @api_login_required("librarian")
     def api_approve(borrow_id):
-        return jsonify(message="Request approved", borrowing=svc.approve(borrow_id, me()["id"]))
+        record = svc.approve(borrow_id, me()["id"])
+        log("approve", record["title"] + " · " + record["member_name"])
+        return jsonify(message="Request approved", borrowing=record)
 
     @app.post("/api/borrowings/<int:borrow_id>/reject")
     @api_login_required("librarian")
     def api_reject(borrow_id):
         record = svc.reject(borrow_id, me()["id"])
+        log("reject", record["title"] + " · " + record["member_name"])
         message = "Request rejected, the copy is available again"
         if record.get("offered_to"):
             message = "Request rejected, the copy was given to " + record["offered_to"] + " from the queue (waiting for approval)"
@@ -314,6 +366,7 @@ def create_app():
     @api_login_required("librarian")
     def api_return(borrow_id):
         record = svc.return_book(borrow_id, me()["id"])
+        log("return", record["title"] + " · " + record["member_name"])
         message = "Return recorded"
         if record.get("offered_to"):
             message = "Return recorded, the copy was given to " + record["offered_to"] + " from the queue (waiting for approval)"
@@ -323,8 +376,19 @@ def create_app():
     @api_login_required("member")
     def api_renew(borrow_id):
         record = svc.renew(borrow_id, me()["id"])
+        log("renew", record["title"])
         return jsonify(message="Renewed, the new due date is " + record["due_date"].strftime("%d %b %Y"),
                        borrowing=record)
+
+    @app.post("/api/borrowings/<int:borrow_id>/cancel")
+    @api_login_required("member")
+    def api_cancel_request(borrow_id):
+        record = svc.cancel_request(borrow_id, me()["id"])
+        log("cancel request", record["title"])
+        message = "Request cancelled, the copy is available again"
+        if record.get("offered_to"):
+            message = "Request cancelled, the copy was given to " + record["offered_to"] + " from the queue (waiting for approval)"
+        return jsonify(message=message, borrowing=record)
 
     # ---------- reservations ----------
 
@@ -332,6 +396,7 @@ def create_app():
     @api_login_required("member")
     def api_reserve():
         record = svc.reserve(me()["id"], body().get("book_id"))
+        log("reserve", record["title"])
         return jsonify(message="You are number " + str(record["position"]) + " in the queue", reservation=record), 201
 
     @app.get("/api/reservations")
@@ -342,8 +407,9 @@ def create_app():
     @app.post("/api/reservations/<int:reservation_id>/cancel")
     @api_login_required("member")
     def api_cancel_reservation(reservation_id):
-        return jsonify(message="Reservation cancelled",
-                       reservation=svc.cancel_reservation(reservation_id, me()["id"]))
+        record = svc.cancel_reservation(reservation_id, me()["id"])
+        log("cancel reservation", record["title"])
+        return jsonify(message="Reservation cancelled", reservation=record)
 
     # ---------- librarian ----------
 
@@ -352,10 +418,20 @@ def create_app():
     def api_members():
         return jsonify(svc.members())
 
+    @app.get("/api/activity")
+    @api_login_required("librarian")
+    def api_activity():
+        return jsonify(svc.activity())
+
     @app.get("/api/dashboard")
     @api_login_required("librarian")
     def api_dashboard():
         return jsonify(svc.dashboard())
+
+    @app.get("/api/stats")
+    @api_login_required("librarian")
+    def api_stats():
+        return jsonify(svc.stats())
 
     @app.get("/api/export/<kind>.csv")
     @api_login_required("librarian")

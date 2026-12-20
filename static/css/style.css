@@ -199,6 +199,8 @@ label { display: block; font-size: 9.5px; color: var(--muted); margin: 13px 0 5p
 .modal-actions .btn { flex: 1; min-width: 120px; }
 .modal-actions select { flex-basis: 100%; }
 .note { font-size: 12px; color: var(--amber); }
+.qr-line { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+.qr { background: #fff; border-radius: 8px; padding: 4px; }
 .close-x { position: absolute; top: 10px; right: 14px; background: none; border: 0; color: var(--muted); font-size: 24px; cursor: pointer; line-height: 1; }
 
 /* ---------- pages with tables ---------- */
@@ -210,6 +212,8 @@ table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 th { text-align: left; font-size: 8.5px; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); font-weight: 400; padding: 12px 8px 8px; border-bottom: 1px solid var(--line); }
 td { padding: 11px 8px; border-bottom: 1px solid var(--line-soft); vertical-align: middle; }
 tr:last-child td { border-bottom: 0; }
+th.sortable { cursor: pointer; user-select: none; }
+th.sortable:hover { color: var(--text); }
 .badge { padding: 3px 10px; border-radius: 999px; font-size: 9px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; display: inline-block; border: 1px solid transparent; }
 .badge.Pending { background: rgba(229, 178, 91, .12); color: var(--amber); border-color: rgba(229, 178, 91, .35); }
 .badge.Borrowed { background: rgba(70, 227, 172, .1); color: var(--green); border-color: rgba(70, 227, 172, .35); }
@@ -238,6 +242,17 @@ dialog::backdrop { background: rgba(0, 0, 0, .6); }
 dialog h3 { margin: 0 0 6px; font-size: 20px; }
 .dlg-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 18px; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* ---------- dashboard charts ---------- */
+.chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 18px; }
+.chart-card { border: 1px solid var(--line); background: var(--panel); border-radius: var(--radius); padding: 16px 18px; }
+.chart-card h3 { margin: 0 0 12px; font-size: 17px; }
+.chart-row { display: grid; grid-template-columns: 118px 1fr 30px; align-items: center; gap: 10px; font-size: 12px; padding: 4px 0; }
+.chart-row .k { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chart-row .bar { height: 8px; background: var(--line-soft); border-radius: 999px; overflow: hidden; }
+.chart-row .bar i { display: block; height: 100%; background: var(--green); border-radius: 999px; }
+.chart-row .v { text-align: end; }
+@media (max-width: 860px) { .chart-grid { grid-template-columns: 1fr; } }
 
 /* ---------- tools on the login page ---------- */
 .page-tools { position: fixed; top: 16px; right: 16px; display: flex; gap: 10px; z-index: 5; align-items: center; }

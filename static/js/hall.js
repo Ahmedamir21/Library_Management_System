@@ -104,6 +104,7 @@ function openBook(id) {
   document.getElementById('mIsbn').textContent = b.isbn;
   document.getElementById('mCat').textContent = b.category;
   document.getElementById('mCopies').textContent = t('available_of', { a: b.available_copies, t: b.total_copies });
+  document.getElementById('mQr').src = '/api/books/' + b.book_id + '/qr.svg';
 
   const shown = Math.min(b.total_copies, 100);
   let dots = '';

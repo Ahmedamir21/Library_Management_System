@@ -24,6 +24,8 @@ function drawBorrowings(list) {
       action = '<button class="btn ghost small" data-renew="' + b.borrow_id + '">' + t('renew') + '</button>';
     } else if (b.status === 'Borrowed') {
       action = '<span class="who">' + t('renewed') + '</span>';
+    } else if (b.status === 'Pending') {
+      action = '<button class="btn danger small" data-cancelreq="' + b.borrow_id + '">' + t('cancel_request') + '</button>';
     }
     return '<tr><td><b>' + esc(b.title) + '</b><div class="who">' + esc(b.author) + '</div></td>' +
       '<td>' + fmtDate(b.borrow_date) + '</td>' +
@@ -34,6 +36,9 @@ function drawBorrowings(list) {
   }).join('');
   rows.querySelectorAll('[data-renew]').forEach(btn => {
     btn.onclick = () => run(() => api('/borrowings/' + btn.dataset.renew + '/renew', { method: 'POST' }));
+  });
+  rows.querySelectorAll('[data-cancelreq]').forEach(btn => {
+    btn.onclick = () => run(() => api('/borrowings/' + btn.dataset.cancelreq + '/cancel', { method: 'POST' }));
   });
 }
 

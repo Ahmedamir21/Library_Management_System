@@ -23,6 +23,7 @@ async function render() {
     if (tab === 'books') await renderBooks();
     if (tab === 'categories') await renderCategories();
     if (tab === 'members') await renderMembers();
+    if (tab === 'activity') await renderActivity();
     refreshPendingCount();
   } catch (err) {
     view.innerHTML = '<div class="empty">' + esc(err.message) + '</div>';
@@ -50,13 +51,17 @@ async function act(fn) {
 // ---------- overview ----------
 
 async function renderOverview() {
-  const [d, loans] = await Promise.all([api('/dashboard'), api('/borrowings?status=Borrowed')]);
+  const [d, loans, s] = await Promise.all([api('/dashboard'), api('/borrowings?status=Borrowed'), api('/stats')]);
   const overdue = loans.filter(l => l.is_overdue);
   view.innerHTML =
     '<div class="tiles">' +
     tile(d.books, t('books')) + tile(d.total_copies, t('total_copies')) + tile(d.available_copies, t('available_copies')) +
     tile(d.borrowed, t('borrowed_now')) + tile(d.pending, t('pending_requests'), d.pending > 0) +
     tile(d.overdue, t('overdue'), d.overdue > 0) + tile(d.waiting, t('waiting_in_queues')) + tile(d.members, t('members')) + '</div>' +
+    '<div class="chart-grid">' +
+    chartCard(t('books_per_section'), s.categories.map(c => ({ label: c.name, count: c.count }))) +
+    chartCard(t('borrowings_6_months'), s.months.map(m => ({ label: m.label, count: m.count }))) +
+    '</div>' +
     '<div class="card"><h3 style="margin-top:0;font-weight:400">' + t('download_csv') + '</h3>' +
     '<div class="row-actions" style="justify-content:flex-start;gap:8px">' +
     ['borrowings', 'reservations', 'books', 'members'].map(k =>
@@ -68,6 +73,14 @@ async function renderOverview() {
         overdue.map(l => '<tr><td>' + esc(l.title) + '</td><td>' + esc(l.member_name) + '</td><td>' + fmtDate(l.due_date) + '</td></tr>').join('') +
         '</tbody></table>'
       : '<div class="empty">' + t('nothing_overdue') + '</div>') + '</div>';
+}
+
+function chartCard(title, rows) {
+  const max = Math.max(1, ...rows.map(r => r.count));
+  return '<div class="chart-card"><h3>' + title + '</h3>' +
+    rows.map(r => '<div class="chart-row"><span class="k">' + esc(r.label) + '</span>' +
+      '<span class="bar"><i style="width:' + Math.round((r.count / max) * 100) + '%"></i></span>' +
+      '<span class="v">' + r.count + '</span></div>').join('') + '</div>';
 }
 
 function tile(n, label, warn) {
@@ -117,22 +130,63 @@ async function renderQueue() {
 
 // ---------- books ----------
 
+let lastBooks = [];
+let booksQuery = '';
+let booksSort = { key: 'title', dir: 'asc' };
+
 async function renderBooks() {
   const [books, c] = await Promise.all([api('/books'), api('/categories')]);
   cats = c;
-  view.innerHTML = '<div class="toolbar"><div class="grow"></div><button class="btn" id="addBook">' + t('add_book') + '</button></div>' +
-    '<div class="card"><table><thead><tr><th>' + t('title') + '</th><th>' + t('author') + '</th><th>ISBN</th><th>' + t('category') + '</th><th>' + t('copies') + '</th><th></th></tr></thead><tbody>' +
-    books.map(b => '<tr><td><b>' + esc(b.title) + '</b></td><td>' + esc(b.author) + '</td><td>' + esc(b.isbn) + '</td><td>' + esc(b.category) + '</td>' +
-      '<td>' + b.available_copies + ' / ' + b.total_copies + '</td>' +
-      '<td><div class="row-actions"><button class="btn ghost small" data-edit="' + b.book_id + '">' + t('edit_book') + '</button>' +
-      '<button class="btn danger small" data-del="' + b.book_id + '">' + t('delete') + '</button></div></td></tr>').join('') +
-    '</tbody></table></div>';
-  document.getElementById('addBook').onclick = () => openBookDialog(null);
-  view.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => openBookDialog(books.find(x => x.book_id == b.dataset.edit)));
+  lastBooks = books;
+  drawBooksTable();
+}
+
+function filteredBooks() {
+  const q = booksQuery.toLowerCase();
+  const list = lastBooks.filter(b => !q ||
+    b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q) ||
+    b.isbn.includes(q) || b.category.toLowerCase().includes(q));
+  return sortList(list, booksSort.key, booksSort.dir);
+}
+
+function bookRow(b) {
+  return '<tr><td><b>' + esc(b.title) + '</b></td><td>' + esc(b.author) + '</td><td>' + esc(b.isbn) + '</td><td>' + esc(b.category) + '</td>' +
+    '<td>' + b.available_copies + ' / ' + b.total_copies + '</td>' +
+    '<td><div class="row-actions"><button class="btn ghost small" data-edit="' + b.book_id + '">' + t('edit_book') + '</button>' +
+    '<button class="btn danger small" data-del="' + b.book_id + '">' + t('delete') + '</button></div></td></tr>';
+}
+
+function bindBookRows(rows) {
+  view.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => openBookDialog(rows.find(x => x.book_id == b.dataset.edit)));
   view.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
-    const book = books.find(x => x.book_id == b.dataset.del);
+    const book = rows.find(x => x.book_id == b.dataset.del);
     if (confirm(t('confirm_book', { title: book.title }))) act(async () => { await api('/books/' + book.book_id, { method: 'DELETE' }); return { message: t('book_deleted') }; });
   });
+}
+
+function drawBooksTable() {
+  const rows = filteredBooks();
+  const arrow = (key) => booksSort.key === key ? (booksSort.dir === 'asc' ? ' ▲' : ' ▼') : '';
+  const th = (key, label) => '<th class="sortable" data-sort="' + key + '">' + label + arrow(key) + '</th>';
+  view.innerHTML =
+    '<div class="toolbar"><input id="bookFilter" placeholder="' + t('filter') + '" aria-label="' + t('filter') + '" style="max-width:280px"><div class="grow"></div>' +
+    '<button class="btn" id="addBook">' + t('add_book') + '</button></div>' +
+    '<div class="card"><table><thead><tr>' + th('title', t('title')) + th('author', t('author')) + th('isbn', 'ISBN') +
+    th('category', t('category')) + th('total_copies', t('copies')) + '<th></th></tr></thead><tbody>' +
+    rows.map(bookRow).join('') + '</tbody></table></div>';
+  document.getElementById('addBook').onclick = () => openBookDialog(null);
+  document.getElementById('bookFilter').oninput = (e) => {
+    booksQuery = e.target.value.trim();
+    const rows2 = filteredBooks();
+    view.querySelector('tbody').innerHTML = rows2.map(bookRow).join('');
+    bindBookRows(rows2);
+  };
+  view.querySelectorAll('[data-sort]').forEach(el => el.onclick = () => {
+    const key = el.dataset.sort;
+    booksSort = { key, dir: booksSort.key === key && booksSort.dir === 'asc' ? 'desc' : 'asc' };
+    drawBooksTable();
+  });
+  bindBookRows(rows);
 }
 
 const bookDlg = document.getElementById('bookDlg');
@@ -197,10 +251,45 @@ async function renderCategories() {
   });
 }
 
+// ---------- activity log ----------
+
+function fmtDateTime(d) {
+  if (!d) return '-';
+  const text = new Date(d).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+  return '<bdi>' + text + '</bdi>';
+}
+
+async function renderActivity() {
+  const list = await api('/activity');
+  view.innerHTML = '<div class="card">' + (list.length
+    ? '<table><thead><tr><th>' + t('when') + '</th><th>' + t('name') + '</th><th>' + t('role') + '</th><th>' + t('action') + '</th><th>' + t('details') + '</th></tr></thead><tbody>' +
+      list.map(a => '<tr><td>' + fmtDateTime(a.created_at) + '</td><td><b>' + esc(a.actor_name) + '</b></td>' +
+        '<td><span class="badge ' + (a.actor_role === 'librarian' ? 'Borrowed' : 'Returned') + '">' + t(a.actor_role) + '</span></td>' +
+        '<td>' + esc(a.action) + '</td><td>' + esc(a.details) + '</td></tr>').join('') +
+      '</tbody></table>'
+    : '<div class="empty">' + t('no_activity') + '</div>') + '</div>';
+}
+
 // ---------- members + direct borrow ----------
+
+let lastMembers = [];
+let membersQuery = '';
+
+function memberRow(m) {
+  return '<tr><td><b>' + esc(m.full_name) + '</b></td><td>' + esc(m.email) + '</td><td>' + esc(m.phone || '-') + '</td><td>' + fmtDate(m.join_date) + '</td></tr>';
+}
+
+function drawMemberRows() {
+  const q = membersQuery.toLowerCase();
+  const rows = lastMembers.filter(m => !q ||
+    m.full_name.toLowerCase().includes(q) || m.email.toLowerCase().includes(q) || (m.phone || '').includes(q));
+  document.getElementById('membersBody').innerHTML = rows.length ? rows.map(memberRow).join('') :
+    '<tr><td colspan="4" class="empty">' + t('no_members') + '</td></tr>';
+}
 
 async function renderMembers() {
   const [members, books] = await Promise.all([api('/members'), api('/books')]);
+  lastMembers = members;
   view.innerHTML =
     '<div class="card" style="margin-bottom:18px"><h3 style="margin-top:14px;font-weight:400">' + t('record_borrow_title') + '</h3>' +
     '<div class="form-row"><div><label>' + t('member_label') + '</label><select id="dMember">' +
@@ -208,9 +297,10 @@ async function renderMembers() {
     '<div><label>' + t('book_label') + '</label><select id="dBook">' +
     books.map(b => '<option value="' + b.book_id + '"' + (b.available_copies === 0 ? ' disabled' : '') + '>' + esc(b.title) + ' (' + t('left_copies', { n: b.available_copies }) + ')</option>').join('') +
     '</select></div><div></div><button class="btn amber" id="dGo">' + t('record_borrow') + '</button></div></div>' +
-    '<div class="card"><table><thead><tr><th>' + t('name') + '</th><th>' + t('email') + '</th><th>' + t('phone') + '</th><th>' + t('joined') + '</th></tr></thead><tbody>' +
-    members.map(m => '<tr><td><b>' + esc(m.full_name) + '</b></td><td>' + esc(m.email) + '</td><td>' + esc(m.phone || '-') + '</td><td>' + fmtDate(m.join_date) + '</td></tr>').join('') +
-    '</tbody></table></div>';
+    '<div class="toolbar"><input id="memberFilter" placeholder="' + t('filter') + '" aria-label="' + t('filter') + '" style="max-width:280px"></div>' +
+    '<div class="card"><table><thead><tr><th>' + t('name') + '</th><th>' + t('email') + '</th><th>' + t('phone') + '</th><th>' + t('joined') + '</th></tr></thead><tbody id="membersBody"></tbody></table></div>';
+  drawMemberRows();
+  document.getElementById('memberFilter').oninput = (e) => { membersQuery = e.target.value.trim(); drawMemberRows(); };
   document.getElementById('dGo').onclick = () => act(() => api('/borrow/direct', { method: 'POST', body: {
     member_id: document.getElementById('dMember').value,
     book_id: document.getElementById('dBook').value,
