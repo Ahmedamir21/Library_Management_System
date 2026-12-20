@@ -9,7 +9,7 @@ let exportKind = 'borrowings';
 const exportDlg = document.getElementById('exportDlg');
 document.getElementById('exportCsv').onclick = () => { exportDlg.close(); window.location = '/api/export/' + exportKind + '.csv'; };
 document.getElementById('exportXlsx').onclick = () => { exportDlg.close(); window.location = '/api/export/' + exportKind + '.xlsx'; };
-document.getElementById('exportBack').onclick = () => exportDlg.close();
+document.getElementById('exportClose').onclick = () => exportDlg.close();
 
 document.getElementById('tabs').onclick = (e) => {
   const btn = e.target.closest('button');

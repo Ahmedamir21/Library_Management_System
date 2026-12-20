@@ -237,7 +237,7 @@ th.sortable:hover { color: var(--text); }
 .toolbar .grow { flex: 1; }
 .form-row { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 10px; align-items: end; }
 
-dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 14px; padding: 24px; width: 440px; max-width: 94vw; }
+dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 14px; padding: 24px; width: 440px; max-width: 94vw; position: relative; }
 dialog::backdrop { background: rgba(0, 0, 0, .6); }
 dialog h3 { margin: 0 0 6px; font-size: 20px; }
 .dlg-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 18px; }
