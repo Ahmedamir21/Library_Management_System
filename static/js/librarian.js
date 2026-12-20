@@ -63,25 +63,37 @@ async function renderOverview() {
     chartCard(t('borrowings_6_months'), s.months.map(m => ({ label: m.label, count: m.count }))) +
     '</div>' +
     '<div class="card"><h3 style="margin-top:0;font-weight:400">' + t('download_records') + '</h3>' +
-    '<div class="form-row" style="grid-template-columns: 1fr auto">' +
-      '<div><label for="exportKind">' + t('table') + '</label><select id="exportKind">' +
-        ['borrowings', 'reservations', 'books', 'members'].map(k => '<option value="' + k + '">' + t(k) + '</option>').join('') +
-      '</select></div>' +
-      '<button class="btn" id="exportGo">' + t('download') + '</button>' +
-    '</div></div>' +
+    '<div class="side-title">' + t('table') + '</div>' +
+    '<div class="pill-tabs" id="exportKindTabs">' +
+      ['borrowings', 'reservations', 'books', 'members'].map((k, i) =>
+        '<button data-kind="' + k + '"' + (i === 0 ? ' class="on"' : '') + '>' + t(k) + '</button>').join('') +
+    '</div>' +
+    '<div class="side-title" style="margin-top:14px">' + t('format') + '</div>' +
+    '<div class="pill-tabs format" id="exportFmtTabs">' +
+      '<button data-fmt="csv" class="on">CSV</button><button data-fmt="xlsx">Excel (.xlsx)</button>' +
+    '</div>' +
+    '<button class="btn" id="exportGo" style="margin-top:16px">' + t('download') + '</button>' +
+    '</div>' +
     '<div class="card"><h3 style="margin-top:0;font-weight:400">' + t('overdue_books') + '</h3>' +
     (overdue.length
       ? '<table><thead><tr><th>' + t('book') + '</th><th>' + t('member') + '</th><th>' + t('due') + '</th></tr></thead><tbody>' +
         overdue.map(l => '<tr><td>' + esc(l.title) + '</td><td>' + esc(l.member_name) + '</td><td>' + fmtDate(l.due_date) + '</td></tr>').join('') +
         '</tbody></table>'
       : '<div class="empty">' + t('nothing_overdue') + '</div>') + '</div>';
+  let exportKind = 'borrowings';
+  let exportFmt = 'csv';
+  const kindTabs = document.getElementById('exportKindTabs');
+  kindTabs.querySelectorAll('button').forEach(b => b.onclick = () => {
+    exportKind = b.dataset.kind;
+    kindTabs.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+  });
+  const fmtTabs = document.getElementById('exportFmtTabs');
+  fmtTabs.querySelectorAll('button').forEach(b => b.onclick = () => {
+    exportFmt = b.dataset.fmt;
+    fmtTabs.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+  });
   document.getElementById('exportGo').onclick = () => {
-    const kind = document.getElementById('exportKind').value;
-    const dlg = document.getElementById('exportDlg');
-    document.getElementById('exportTitle').textContent = t('download_records') + ' · ' + t(kind);
-    document.getElementById('exportCsv').onclick = () => { dlg.close(); window.location = '/api/export/' + kind + '.csv'; };
-    document.getElementById('exportXlsx').onclick = () => { dlg.close(); window.location = '/api/export/' + kind + '.xlsx'; };
-    dlg.showModal();
+    window.location = '/api/export/' + exportKind + '.' + exportFmt;
   };
 }
 

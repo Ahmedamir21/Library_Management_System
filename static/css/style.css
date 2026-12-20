@@ -241,8 +241,13 @@ dialog { background: var(--panel); color: var(--text); border: 1px solid var(--l
 dialog::backdrop { background: rgba(0, 0, 0, .6); }
 dialog h3 { margin: 0 0 6px; font-size: 20px; }
 .dlg-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 18px; }
-.format-actions { display: flex; gap: 10px; margin-top: 16px; }
-.format-actions .btn { flex: 1; padding: 14px; }
+
+/* small tabs used for picking an export */
+.pill-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.pill-tabs button { border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 999px; padding: 7px 16px; font-size: 12px; cursor: pointer; transition: color .15s, border-color .15s, background .15s; }
+.pill-tabs button:hover { color: var(--text); }
+.pill-tabs button.on { background: var(--panel2); color: var(--text); border-color: var(--green); }
+.pill-tabs.format button.on { background: var(--green); color: var(--btn-text); border-color: var(--green); font-weight: 600; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
 /* ---------- dashboard charts ---------- */
