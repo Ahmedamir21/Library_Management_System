@@ -123,7 +123,7 @@ The web app is also a PWA (Progressive Web App), so it can be installed like a n
 
 Once installed it opens in its own window with the library icon. The pages you already visited keep working offline; anything that reads or changes data still needs the network.
 
-The deployment configuration is in `vercel.json` and `api/index.py`. On the hosting project, `DATABASE_URL` (the PostgreSQL connection string) and `SECRET_KEY` must be set as environment variables.
+The deployment configuration is just `index.py` at the project root: Vercel detects Flask and runs the whole app as one function. On the hosting project, `DATABASE_URL` (the PostgreSQL connection string) and `SECRET_KEY` must be set as environment variables.
 
 ## Prerequisites
 
