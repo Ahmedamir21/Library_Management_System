@@ -13,24 +13,48 @@
   <meta name="apple-mobile-web-app-title" content="Library">
   <link rel="icon" type="image/png" sizes="32x32" href="/static/icons/favicon-32.png">
   <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+  <script>
+    // apply the saved theme and language before the page paints
+    try {
+      document.documentElement.dataset.theme = localStorage.getItem('theme') || 'dark';
+      const lang = localStorage.getItem('lang') || 'en';
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    } catch (e) { /* storage blocked */ }
+  </script>
   <link rel="stylesheet" href="/static/css/style.css">
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">Library<b>.</b> <span class="sub">{{ self.title() }}</span></div>
+    <div class="brand">Library<b>.</b> <span class="sub" data-i18n="{{ page_key|default('hall') }}">{{ self.title() }}</span></div>
     <nav class="nav">
-      <a href="/hall" class="{{ 'active' if active == 'hall' }}">Hall</a>
+      <a href="/hall" class="{{ 'active' if active == 'hall' }}" data-i18n="hall">Hall</a>
       {% if user.role == 'member' %}
-      <a href="/my-books" class="{{ 'active' if active == 'mine' }}">My books</a>
+      <a href="/my-books" class="{{ 'active' if active == 'mine' }}" data-i18n="my_books_nav">My books</a>
       {% else %}
-      <a href="/librarian" class="{{ 'active' if active == 'panel' }}">Librarian panel</a>
+      <a href="/librarian" class="{{ 'active' if active == 'panel' }}" data-i18n="librarian_panel">Librarian panel</a>
       {% endif %}
     </nav>
-    <div class="who"><b>{{ user.name }}</b> · {{ user.role }}</div>
-    <button class="btn ghost small" data-install hidden onclick="installApp()">Install app</button>
-    <button class="btn ghost small" onclick="logout()">Log out</button>
+    <div class="who"><b>{{ user.name }}</b> · <span data-i18n="{{ user.role }}">{{ user.role }}</span></div>
+    <button class="btn ghost small" data-install hidden onclick="installApp()" data-i18n="install_app">Install app</button>
+    <label class="switch" title="Theme">
+      <input type="checkbox" id="themeSwitch" onchange="toggleTheme()">
+      <span class="track">
+        <span class="lbl" data-i18n="theme_dark">Dark</span><span class="lbl" data-i18n="theme_light">Light</span>
+        <span class="knob"></span>
+      </span>
+    </label>
+    <label class="switch" title="Language">
+      <input type="checkbox" id="langSwitch" onchange="toggleLang()">
+      <span class="track">
+        <span class="lbl">EN</span><span class="lbl">عربي</span>
+        <span class="knob"></span>
+      </span>
+    </label>
+    <button class="btn ghost small" onclick="logout()" data-i18n="logout">Log out</button>
   </header>
   {% block content %}{% endblock %}
+  <script src="/static/js/i18n.js"></script>
   <script src="/static/js/common.js"></script>
   {% block scripts %}{% endblock %}
 </body>

@@ -109,6 +109,8 @@ GitDiagram builds the diagram automatically from the file tree, the README and a
 - Member page with the borrowing history, due dates and a Renew button
 - Renewal: a borrowed book can be renewed once for 7 more days, unless another member is waiting for it
 - Reservations: a member can join the queue for a book with no free copies, and a returned copy goes to the first member in the queue
+- English and Arabic interface (Arabic switches the layout to right-to-left), dark and light themes
+- CSV export of borrowings, reservations, books and members for the librarian
 
 ## Online version and installable app (PWA)
 

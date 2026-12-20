@@ -1,26 +1,27 @@
 {% extends "base.html" %}
 {% set active = 'mine' %}
+{% set page_key = 'page_my_books' %}
 {% block title %}My books{% endblock %}
 {% block content %}
 <div class="page">
-  <h2>My books</h2>
+  <h2 data-i18n="my_books_title">My books</h2>
   <div class="card">
     <table>
       <thead>
-        <tr><th>Book</th><th>Requested</th><th>Due</th><th>Returned</th><th>Status</th><th></th></tr>
+        <tr><th data-i18n="book">Book</th><th data-i18n="requested">Requested</th><th data-i18n="due">Due</th><th data-i18n="returned">Returned</th><th data-i18n="status">Status</th><th></th></tr>
       </thead>
-      <tbody id="rows"><tr><td colspan="6" class="empty">Loading...</td></tr></tbody>
+      <tbody id="rows"><tr><td colspan="6" class="empty" data-i18n="loading">Loading...</td></tr></tbody>
     </table>
   </div>
-  <p class="who" style="margin-top:12px">Pending means the librarian has not approved it yet. Collect the book from the library after approval. A book can be renewed once for 7 days, unless another member is waiting for it.</p>
+  <p class="who" style="margin-top:12px" data-i18n="my_books_note">Pending means the librarian has not approved it yet. Collect the book from the library after approval. A book can be renewed once for 7 days, unless another member is waiting for it.</p>
 
-  <h2 style="margin-top:34px">My reservations</h2>
+  <h2 style="margin-top:34px" data-i18n="my_reservations">My reservations</h2>
   <div class="card">
     <table>
       <thead>
-        <tr><th>Book</th><th>Reserved</th><th>Queue position</th><th>Status</th><th></th></tr>
+        <tr><th data-i18n="book">Book</th><th data-i18n="reserved">Reserved</th><th data-i18n="queue_position">Queue position</th><th data-i18n="status">Status</th><th></th></tr>
       </thead>
-      <tbody id="resRows"><tr><td colspan="5" class="empty">Loading...</td></tr></tbody>
+      <tbody id="resRows"><tr><td colspan="5" class="empty" data-i18n="loading">Loading...</td></tr></tbody>
     </table>
   </div>
 </div>

@@ -15,15 +15,15 @@ async function load() {
 
 function drawBorrowings(list) {
   if (!list.length) {
-    rows.innerHTML = '<tr><td colspan="6" class="empty">You have not requested any book yet. Go to the hall and pick one.</td></tr>';
+    rows.innerHTML = '<tr><td colspan="6" class="empty">' + t('no_borrowings') + '</td></tr>';
     return;
   }
   rows.innerHTML = list.map(b => {
     let action = '';
     if (b.status === 'Borrowed' && b.renewal_count === 0 && !b.is_overdue) {
-      action = '<button class="btn ghost small" data-renew="' + b.borrow_id + '">Renew +7 days</button>';
+      action = '<button class="btn ghost small" data-renew="' + b.borrow_id + '">' + t('renew') + '</button>';
     } else if (b.status === 'Borrowed') {
-      action = '<span class="who">Renewed</span>';
+      action = '<span class="who">' + t('renewed') + '</span>';
     }
     return '<tr><td><b>' + esc(b.title) + '</b><div class="who">' + esc(b.author) + '</div></td>' +
       '<td>' + fmtDate(b.borrow_date) + '</td>' +
@@ -39,7 +39,7 @@ function drawBorrowings(list) {
 
 function drawReservations(list) {
   if (!list.length) {
-    resRows.innerHTML = '<tr><td colspan="5" class="empty">No reservations. You can reserve a book when it has no copies left.</td></tr>';
+    resRows.innerHTML = '<tr><td colspan="5" class="empty">' + t('no_reservations') + '</td></tr>';
     return;
   }
   resRows.innerHTML = list.map(r => {
@@ -49,7 +49,7 @@ function drawReservations(list) {
       '<td>' + fmtDate(r.reserved_at) + '</td>' +
       '<td>' + (waiting ? '#' + r.position : '-') + '</td>' +
       '<td><span class="badge ' + statusClass + '">' + r.status + '</span></td>' +
-      '<td><div class="row-actions">' + (waiting ? '<button class="btn danger small" data-cancel="' + r.reservation_id + '">Leave queue</button>' : '') + '</div></td></tr>';
+      '<td><div class="row-actions">' + (waiting ? '<button class="btn danger small" data-cancel="' + r.reservation_id + '">' + t('leave_queue') + '</button>' : '') + '</div></td></tr>';
   }).join('');
   resRows.querySelectorAll('[data-cancel]').forEach(btn => {
     btn.onclick = () => run(() => api('/reservations/' + btn.dataset.cancel + '/cancel', { method: 'POST' }));
@@ -67,3 +67,8 @@ async function run(fn) {
 }
 
 load();
+
+// redraw when the language changes
+function onLanguageChanged() {
+  load();
+}

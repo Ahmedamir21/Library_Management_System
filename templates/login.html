@@ -6,56 +6,82 @@
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <title>Library - Log in</title>
   <link rel="manifest" href="/static/manifest.webmanifest">
-  <meta name="theme-color" content="#08100e">
+  <meta name="theme-color" content="#0a0f0d">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Library">
   <link rel="icon" type="image/png" sizes="32x32" href="/static/icons/favicon-32.png">
   <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+  <script>
+    // apply the saved theme and language before the page paints
+    try {
+      document.documentElement.dataset.theme = localStorage.getItem('theme') || 'dark';
+      const lang = localStorage.getItem('lang') || 'en';
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    } catch (e) { /* storage blocked */ }
+  </script>
   <link rel="stylesheet" href="/static/css/style.css">
 </head>
 <body>
+  <div class="page-tools">
+    <label class="switch" title="Theme">
+      <input type="checkbox" id="themeSwitch" onchange="toggleTheme()">
+      <span class="track">
+        <span class="lbl" data-i18n="theme_dark">Dark</span><span class="lbl" data-i18n="theme_light">Light</span>
+        <span class="knob"></span>
+      </span>
+    </label>
+    <label class="switch" title="Language">
+      <input type="checkbox" id="langSwitch" onchange="toggleLang()">
+      <span class="track">
+        <span class="lbl">EN</span><span class="lbl">عربي</span>
+        <span class="knob"></span>
+      </span>
+    </label>
+  </div>
   <div class="login-wrap">
     <div class="login-card">
       <h1>Library</h1>
-      <p class="sub">Library Management System · Team 2</p>
+      <p class="sub" data-i18n="subtitle">Library Management System &middot; Team 2</p>
 
       <div class="tabs">
-        <button id="tab-login" class="on" type="button">Log in</button>
-        <button id="tab-register" type="button">Register</button>
+        <button id="tab-login" class="on" type="button" data-i18n="login">Log in</button>
+        <button id="tab-register" type="button" data-i18n="register">Register</button>
       </div>
 
       <form id="login-form">
-        <label for="l-email">Email</label>
+        <label for="l-email" data-i18n="email">Email</label>
         <input id="l-email" type="email" autocomplete="username" placeholder="you@example.com">
-        <label for="l-pass">Password</label>
+        <label for="l-pass" data-i18n="password">Password</label>
         <input id="l-pass" type="password" autocomplete="current-password">
         <div class="msg" id="l-msg"></div>
-        <button class="btn" style="width:100%;margin-top:6px">Log in</button>
+        <button class="btn" style="width:100%;margin-top:6px" data-i18n="login_btn">Log in</button>
       </form>
 
       <form id="register-form" hidden>
-        <label for="r-name">Full name</label>
+        <label for="r-name" data-i18n="full_name">Full name</label>
         <input id="r-name" placeholder="Your full name">
-        <label for="r-email">Email</label>
+        <label for="r-email" data-i18n="email">Email</label>
         <input id="r-email" type="email" placeholder="you@example.com">
         <div class="two">
-          <div><label for="r-pass">Password</label><input id="r-pass" type="password" autocomplete="new-password"></div>
-          <div><label for="r-phone">Phone (optional)</label><input id="r-phone"></div>
+          <div><label for="r-pass" data-i18n="password">Password</label><input id="r-pass" type="password" autocomplete="new-password"></div>
+          <div><label for="r-phone" data-i18n="phone_optional">Phone (optional)</label><input id="r-phone"></div>
         </div>
         <div class="msg" id="r-msg"></div>
-        <button class="btn" style="width:100%;margin-top:6px">Create member account</button>
+        <button class="btn" style="width:100%;margin-top:6px" data-i18n="register_btn">Create member account</button>
       </form>
 
-      <button class="btn ghost" data-install hidden onclick="installApp()" style="width:100%;margin-top:12px">
+      <button class="btn ghost" data-install hidden onclick="installApp()" style="width:100%;margin-top:12px" data-i18n="install_app">
         Install app
       </button>
-      <div class="hint" data-install-ios hidden style="margin-top:10px">
+      <div class="hint" data-install-ios hidden style="margin-top:10px" data-i18n="ios_hint">
         On iPhone: tap Share, then "Add to Home Screen" to install the app.
       </div>
     </div>
   </div>
+  <script src="/static/js/i18n.js"></script>
   <script src="/static/js/common.js"></script>
   <script src="/static/js/login.js"></script>
 </body>

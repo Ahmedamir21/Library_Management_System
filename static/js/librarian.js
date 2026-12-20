@@ -14,7 +14,7 @@ document.getElementById('tabs').onclick = (e) => {
 };
 
 async function render() {
-  view.innerHTML = '<div class="empty">Loading...</div>';
+  view.innerHTML = '<div class="empty">' + t('loading') + '</div>';
   try {
     if (tab === 'overview') await renderOverview();
     if (tab === 'requests') await renderRequests();
@@ -54,20 +54,20 @@ async function renderOverview() {
   const overdue = loans.filter(l => l.is_overdue);
   view.innerHTML =
     '<div class="tiles">' +
-    tile(d.books, 'Books') + tile(d.total_copies, 'Total copies') + tile(d.available_copies, 'Available copies') +
-    tile(d.borrowed, 'Borrowed now') + tile(d.pending, 'Pending requests', d.pending > 0) +
-    tile(d.overdue, 'Overdue', d.overdue > 0) + tile(d.waiting, 'Waiting in queues') + tile(d.members, 'Members') + '</div>' +
-    '<div class="card"><h3 style="margin-top:0;font-weight:400">Download the records (CSV)</h3>' +
+    tile(d.books, t('books')) + tile(d.total_copies, t('total_copies')) + tile(d.available_copies, t('available_copies')) +
+    tile(d.borrowed, t('borrowed_now')) + tile(d.pending, t('pending_requests'), d.pending > 0) +
+    tile(d.overdue, t('overdue'), d.overdue > 0) + tile(d.waiting, t('waiting_in_queues')) + tile(d.members, t('members')) + '</div>' +
+    '<div class="card"><h3 style="margin-top:0;font-weight:400">' + t('download_csv') + '</h3>' +
     '<div class="row-actions" style="justify-content:flex-start;gap:8px">' +
     ['borrowings', 'reservations', 'books', 'members'].map(k =>
-      '<a class="btn ghost small" href="/api/export/' + k + '.csv" download>' + k[0].toUpperCase() + k.slice(1) + '</a>').join('') +
+      '<a class="btn ghost small" href="/api/export/' + k + '.csv" download>' + t(k) + '</a>').join('') +
     '</div></div>' +
-    '<div class="card"><h3 style="margin-top:0;font-weight:400">Overdue books</h3>' +
+    '<div class="card"><h3 style="margin-top:0;font-weight:400">' + t('overdue_books') + '</h3>' +
     (overdue.length
-      ? '<table><thead><tr><th>Book</th><th>Member</th><th>Due</th></tr></thead><tbody>' +
+      ? '<table><thead><tr><th>' + t('book') + '</th><th>' + t('member') + '</th><th>' + t('due') + '</th></tr></thead><tbody>' +
         overdue.map(l => '<tr><td>' + esc(l.title) + '</td><td>' + esc(l.member_name) + '</td><td>' + fmtDate(l.due_date) + '</td></tr>').join('') +
         '</tbody></table>'
-      : '<div class="empty">Nothing is overdue.</div>') + '</div>';
+      : '<div class="empty">' + t('nothing_overdue') + '</div>') + '</div>';
 }
 
 function tile(n, label, warn) {
@@ -79,13 +79,13 @@ function tile(n, label, warn) {
 async function renderRequests() {
   const list = await api('/borrowings?status=Pending');
   view.innerHTML = '<div class="card">' + (list.length
-    ? '<table><thead><tr><th>Book</th><th>Member</th><th>Requested</th><th></th></tr></thead><tbody>' +
+    ? '<table><thead><tr><th>' + t('book') + '</th><th>' + t('member') + '</th><th>' + t('requested') + '</th><th></th></tr></thead><tbody>' +
       list.map(b => '<tr><td><b>' + esc(b.title) + '</b></td><td>' + esc(b.member_name) + '</td><td>' + fmtDate(b.borrow_date) + '</td>' +
         '<td><div class="row-actions">' +
-        '<button class="btn small" data-approve="' + b.borrow_id + '">Approve</button>' +
-        '<button class="btn danger small" data-reject="' + b.borrow_id + '">Reject</button></div></td></tr>').join('') +
+        '<button class="btn small" data-approve="' + b.borrow_id + '">' + t('approve') + '</button>' +
+        '<button class="btn danger small" data-reject="' + b.borrow_id + '">' + t('reject') + '</button></div></td></tr>').join('') +
       '</tbody></table>'
-    : '<div class="empty">No pending requests.</div>') + '</div>';
+    : '<div class="empty">' + t('no_pending') + '</div>') + '</div>';
   view.querySelectorAll('[data-approve]').forEach(b => b.onclick = () => act(() => api('/borrowings/' + b.dataset.approve + '/approve', { method: 'POST' })));
   view.querySelectorAll('[data-reject]').forEach(b => b.onclick = () => act(() => api('/borrowings/' + b.dataset.reject + '/reject', { method: 'POST' })));
 }
@@ -95,12 +95,12 @@ async function renderRequests() {
 async function renderLoans() {
   const list = await api('/borrowings?status=Borrowed');
   view.innerHTML = '<div class="card">' + (list.length
-    ? '<table><thead><tr><th>Book</th><th>Member</th><th>Due</th><th>Status</th><th></th></tr></thead><tbody>' +
+    ? '<table><thead><tr><th>' + t('book') + '</th><th>' + t('member') + '</th><th>' + t('due') + '</th><th>' + t('status') + '</th><th></th></tr></thead><tbody>' +
       list.map(b => '<tr><td><b>' + esc(b.title) + '</b></td><td>' + esc(b.member_name) + '</td><td>' + fmtDate(b.due_date) + '</td>' +
         '<td>' + statusBadge(b) + '</td>' +
-        '<td><div class="row-actions"><button class="btn small" data-return="' + b.borrow_id + '">Record return</button></div></td></tr>').join('') +
+        '<td><div class="row-actions"><button class="btn small" data-return="' + b.borrow_id + '">' + t('record_return') + '</button></div></td></tr>').join('') +
       '</tbody></table>'
-    : '<div class="empty">No books are on loan.</div>') + '</div>';
+    : '<div class="empty">' + t('no_loans') + '</div>') + '</div>';
   view.querySelectorAll('[data-return]').forEach(b => b.onclick = () => act(() => api('/borrowings/' + b.dataset.return + '/return', { method: 'POST' })));
 }
 
@@ -109,10 +109,10 @@ async function renderLoans() {
 async function renderQueue() {
   const list = await api('/reservations');
   view.innerHTML = '<div class="card">' + (list.length
-    ? '<table><thead><tr><th>Book</th><th>Member</th><th>Reserved</th><th>Position</th></tr></thead><tbody>' +
+    ? '<table><thead><tr><th>' + t('book') + '</th><th>' + t('member') + '</th><th>' + t('reserved') + '</th><th>' + t('position') + '</th></tr></thead><tbody>' +
       list.map(r => '<tr><td><b>' + esc(r.title) + '</b></td><td>' + esc(r.member_name) + '</td><td>' + fmtDate(r.reserved_at) + '</td><td>#' + r.position + '</td></tr>').join('') +
-      '</tbody></table><p class="who" style="margin:12px 4px 0">When a copy comes back, the first member in the queue gets a Pending request for it.</p>'
-    : '<div class="empty">Nobody is waiting for a book.</div>') + '</div>';
+      '</tbody></table><p class="who" style="margin:12px 4px 0">' + t('queue_note') + '</p>'
+    : '<div class="empty">' + t('nobody_waiting') + '</div>') + '</div>';
 }
 
 // ---------- books ----------
@@ -120,18 +120,18 @@ async function renderQueue() {
 async function renderBooks() {
   const [books, c] = await Promise.all([api('/books'), api('/categories')]);
   cats = c;
-  view.innerHTML = '<div class="toolbar"><div class="grow"></div><button class="btn" id="addBook">Add book</button></div>' +
-    '<div class="card"><table><thead><tr><th>Title</th><th>Author</th><th>ISBN</th><th>Category</th><th>Copies</th><th></th></tr></thead><tbody>' +
+  view.innerHTML = '<div class="toolbar"><div class="grow"></div><button class="btn" id="addBook">' + t('add_book') + '</button></div>' +
+    '<div class="card"><table><thead><tr><th>' + t('title') + '</th><th>' + t('author') + '</th><th>ISBN</th><th>' + t('category') + '</th><th>' + t('copies') + '</th><th></th></tr></thead><tbody>' +
     books.map(b => '<tr><td><b>' + esc(b.title) + '</b></td><td>' + esc(b.author) + '</td><td>' + esc(b.isbn) + '</td><td>' + esc(b.category) + '</td>' +
       '<td>' + b.available_copies + ' / ' + b.total_copies + '</td>' +
-      '<td><div class="row-actions"><button class="btn ghost small" data-edit="' + b.book_id + '">Edit</button>' +
-      '<button class="btn danger small" data-del="' + b.book_id + '">Delete</button></div></td></tr>').join('') +
+      '<td><div class="row-actions"><button class="btn ghost small" data-edit="' + b.book_id + '">' + t('edit_book') + '</button>' +
+      '<button class="btn danger small" data-del="' + b.book_id + '">' + t('delete') + '</button></div></td></tr>').join('') +
     '</tbody></table></div>';
   document.getElementById('addBook').onclick = () => openBookDialog(null);
   view.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => openBookDialog(books.find(x => x.book_id == b.dataset.edit)));
   view.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
     const book = books.find(x => x.book_id == b.dataset.del);
-    if (confirm('Delete "' + book.title + '"?')) act(async () => { await api('/books/' + book.book_id, { method: 'DELETE' }); return { message: 'Book deleted' }; });
+    if (confirm(t('confirm_book', { title: book.title }))) act(async () => { await api('/books/' + book.book_id, { method: 'DELETE' }); return { message: t('book_deleted') }; });
   });
 }
 
@@ -139,7 +139,7 @@ const bookDlg = document.getElementById('bookDlg');
 
 function openBookDialog(book) {
   editingBookId = book ? book.book_id : null;
-  document.getElementById('bookDlgTitle').textContent = book ? 'Edit book' : 'Add book';
+  document.getElementById('bookDlgTitle').textContent = book ? t('edit_book') : t('add_book');
   document.getElementById('f-title').value = book ? book.title : '';
   document.getElementById('f-author').value = book ? book.author : '';
   document.getElementById('f-isbn').value = book ? book.isbn : '';
@@ -176,24 +176,24 @@ document.getElementById('bookForm').onsubmit = async (e) => {
 async function renderCategories() {
   const list = await api('/categories');
   view.innerHTML =
-    '<div class="toolbar"><input id="newCat" placeholder="New category name" style="max-width:280px"><button class="btn" id="addCat">Add category</button></div>' +
-    '<div class="card"><table><thead><tr><th>Name</th><th>Books</th><th></th></tr></thead><tbody>' +
+    '<div class="toolbar"><input id="newCat" placeholder="' + t('new_category') + '" style="max-width:280px"><button class="btn" id="addCat">' + t('add_category') + '</button></div>' +
+    '<div class="card"><table><thead><tr><th>' + t('name') + '</th><th>' + t('books') + '</th><th></th></tr></thead><tbody>' +
     list.map(c => '<tr><td><b>' + esc(c.name) + '</b></td><td>' + c.book_count + '</td>' +
-      '<td><div class="row-actions"><button class="btn ghost small" data-rename="' + c.category_id + '">Rename</button>' +
-      '<button class="btn danger small" data-delcat="' + c.category_id + '">Delete</button></div></td></tr>').join('') +
+      '<td><div class="row-actions"><button class="btn ghost small" data-rename="' + c.category_id + '">' + t('rename') + '</button>' +
+      '<button class="btn danger small" data-delcat="' + c.category_id + '">' + t('delete') + '</button></div></td></tr>').join('') +
     '</tbody></table></div>';
   document.getElementById('addCat').onclick = () => {
     const name = document.getElementById('newCat').value;
-    act(async () => { await api('/categories', { method: 'POST', body: { name } }); return { message: 'Category added' }; });
+    act(async () => { await api('/categories', { method: 'POST', body: { name } }); return { message: t('category_added') }; });
   };
   view.querySelectorAll('[data-rename]').forEach(b => b.onclick = () => {
     const c = list.find(x => x.category_id == b.dataset.rename);
-    const name = prompt('New name for "' + c.name + '"', c.name);
-    if (name !== null) act(async () => { await api('/categories/' + c.category_id, { method: 'PUT', body: { name } }); return { message: 'Category renamed' }; });
+    const name = prompt(t('prompt_category', { name: c.name }), c.name);
+    if (name !== null) act(async () => { await api('/categories/' + c.category_id, { method: 'PUT', body: { name } }); return { message: t('category_renamed') }; });
   });
   view.querySelectorAll('[data-delcat]').forEach(b => b.onclick = () => {
     const c = list.find(x => x.category_id == b.dataset.delcat);
-    if (confirm('Delete category "' + c.name + '"?')) act(async () => { await api('/categories/' + c.category_id, { method: 'DELETE' }); return { message: 'Category deleted' }; });
+    if (confirm(t('confirm_category', { name: c.name }))) act(async () => { await api('/categories/' + c.category_id, { method: 'DELETE' }); return { message: t('category_deleted') }; });
   });
 }
 
@@ -202,13 +202,13 @@ async function renderCategories() {
 async function renderMembers() {
   const [members, books] = await Promise.all([api('/members'), api('/books')]);
   view.innerHTML =
-    '<div class="card" style="margin-bottom:18px"><h3 style="margin-top:0;font-weight:400">Record a borrow for a member at the desk</h3>' +
-    '<div class="form-row"><div><label>Member</label><select id="dMember">' +
+    '<div class="card" style="margin-bottom:18px"><h3 style="margin-top:14px;font-weight:400">' + t('record_borrow_title') + '</h3>' +
+    '<div class="form-row"><div><label>' + t('member_label') + '</label><select id="dMember">' +
     members.map(m => '<option value="' + m.member_id + '">' + esc(m.full_name) + '</option>').join('') + '</select></div>' +
-    '<div><label>Book</label><select id="dBook">' +
-    books.map(b => '<option value="' + b.book_id + '"' + (b.available_copies === 0 ? ' disabled' : '') + '>' + esc(b.title) + ' (' + b.available_copies + ' left)</option>').join('') +
-    '</select></div><div></div><button class="btn amber" id="dGo">Record borrow</button></div></div>' +
-    '<div class="card"><table><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Joined</th></tr></thead><tbody>' +
+    '<div><label>' + t('book_label') + '</label><select id="dBook">' +
+    books.map(b => '<option value="' + b.book_id + '"' + (b.available_copies === 0 ? ' disabled' : '') + '>' + esc(b.title) + ' (' + t('left_copies', { n: b.available_copies }) + ')</option>').join('') +
+    '</select></div><div></div><button class="btn amber" id="dGo">' + t('record_borrow') + '</button></div></div>' +
+    '<div class="card"><table><thead><tr><th>' + t('name') + '</th><th>' + t('email') + '</th><th>' + t('phone') + '</th><th>' + t('joined') + '</th></tr></thead><tbody>' +
     members.map(m => '<tr><td><b>' + esc(m.full_name) + '</b></td><td>' + esc(m.email) + '</td><td>' + esc(m.phone || '-') + '</td><td>' + fmtDate(m.join_date) + '</td></tr>').join('') +
     '</tbody></table></div>';
   document.getElementById('dGo').onclick = () => act(() => api('/borrow/direct', { method: 'POST', body: {
@@ -218,3 +218,8 @@ async function renderMembers() {
 }
 
 render();
+
+// redraw when the language changes
+function onLanguageChanged() {
+  render();
+}

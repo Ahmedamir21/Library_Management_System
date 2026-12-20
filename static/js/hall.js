@@ -36,13 +36,13 @@ async function loadAll() {
   }
   const totalCopies = books.reduce((s, b) => s + b.available_copies, 0);
   document.getElementById('chips').textContent =
-    books.length + ' books · ' + categories.length + ' sections · ' + totalCopies + ' copies free';
+    books.length + ' ' + t('books_word') + ' · ' + categories.length + ' ' + t('sections_word') + ' · ' + totalCopies + ' ' + t('copies_free');
 }
 
 // ---------- sidebar and grid ----------
 
 function drawSidebar() {
-  let html = '<div class="cat' + (activeCategory === null ? ' on' : '') + '" data-id="all" tabindex="0" role="button">All books <span>' + allBooks.length + '</span></div>';
+  let html = '<div class="cat' + (activeCategory === null ? ' on' : '') + '" data-id="all" tabindex="0" role="button">' + t('all_books') + ' <span>' + allBooks.length + '</span></div>';
   categories.forEach(c => {
     const count = allBooks.filter(b => b.category_id === c.category_id).length;
     html += '<div class="cat' + (activeCategory === c.category_id ? ' on' : '') + '" data-id="' + c.category_id + '" tabindex="0" role="button">' +
@@ -81,7 +81,7 @@ function drawGrid() {
         '<div><div class="a">' + esc(b.author) + '</div><div class="mark">Library</div></div>' +
       '</div>' +
       '<div class="book-meta"><span>' + esc(b.category) + '</span><span class="' + (free ? 'free' : 'none') + '">' +
-        (free ? b.available_copies + ' free' : '0 free') + '</span></div></button>';
+        (free ? t('free_count', { n: b.available_copies }) : t('zero_free')) + '</span></div></button>';
   }).join('');
   grid.querySelectorAll('.book').forEach(btn => {
     btn.onclick = () => openBook(Number(btn.dataset.id));
@@ -98,38 +98,38 @@ function openBook(id) {
   document.getElementById('mCover').innerHTML =
     '<div class="t" style="font-size:15px">' + esc(b.title) + '</div>' +
     '<div><div class="a">' + esc(b.author) + '</div><div class="mark">Library</div></div>';
-  document.getElementById('mCrumb').textContent = b.category + ' · Book ' + b.book_id;
+  document.getElementById('mCrumb').textContent = b.category + ' · ' + t('book_word') + ' ' + b.book_id;
   document.getElementById('mTitle').textContent = b.title;
   document.getElementById('mAuthor').textContent = b.author;
   document.getElementById('mIsbn').textContent = b.isbn;
   document.getElementById('mCat').textContent = b.category;
-  document.getElementById('mCopies').textContent = b.available_copies + ' of ' + b.total_copies + ' available';
+  document.getElementById('mCopies').textContent = t('available_of', { a: b.available_copies, t: b.total_copies });
 
   const shown = Math.min(b.total_copies, 100);
   let dots = '';
   for (let i = 0; i < shown; i++) dots += '<span class="dot' + (i < b.available_copies ? ' free' : '') + '"></span>';
-  if (b.total_copies > shown) dots += '<span class="note">+' + (b.total_copies - shown) + ' more</span>';
+  if (b.total_copies > shown) dots += '<span class="note">' + t('more', { n: b.total_copies - shown }) + '</span>';
   document.getElementById('mDots').innerHTML = dots;
 
   let actions = '';
   if (ROLE === 'member') {
     if (myActive.has(b.book_id)) {
-      actions = '<button class="btn" disabled>You already have this book</button>';
+      actions = '<button class="btn" disabled>' + t('you_have_book') + '</button>';
     } else if (myWaiting.has(b.book_id)) {
       const r = myWaiting.get(b.book_id);
-      actions = '<button class="btn" disabled>Number ' + r.position + ' in the queue</button>' +
-                '<button class="btn ghost" id="leaveBtn">Leave the queue</button>';
+      actions = '<button class="btn" disabled>' + t('queue_number', { n: r.position }) + '</button>' +
+                '<button class="btn ghost" id="leaveBtn">' + t('leave_queue') + '</button>';
     } else if (b.available_copies === 0) {
-      actions = '<button class="btn amber" id="reserveBtn">Reserve this book</button>' +
-                '<div class="note">No copies left. You get the next returned copy, in queue order.</div>';
+      actions = '<button class="btn amber" id="reserveBtn">' + t('reserve_book') + '</button>' +
+                '<div class="note">' + t('no_copies_note') + '</div>';
     } else {
-      actions = '<button class="btn" id="borrowBtn">Request to borrow</button>' +
-                '<div class="note">Collect it from the library after the librarian approves.</div>';
+      actions = '<button class="btn" id="borrowBtn">' + t('request_borrow') + '</button>' +
+                '<div class="note">' + t('collect_note') + '</div>';
     }
   } else {
     const opts = members.map(m => '<option value="' + m.member_id + '">' + esc(m.full_name) + '</option>').join('');
-    actions = '<select id="memberSel" aria-label="Member">' + opts + '</select>' +
-              '<button class="btn amber" id="directBtn"' + (b.available_copies === 0 ? ' disabled' : '') + '>Record borrow</button>';
+    actions = '<select id="memberSel" aria-label="' + t('member') + '">' + opts + '</select>' +
+              '<button class="btn amber" id="directBtn"' + (b.available_copies === 0 ? ' disabled' : '') + '>' + t('record_borrow') + '</button>';
   }
   document.getElementById('mActions').innerHTML = actions;
 
@@ -224,3 +224,10 @@ document.getElementById('search').addEventListener('input', (e) => {
 });
 
 loadAll().then(() => { drawSidebar(); drawGrid(); }).catch(err => toast(err.message, 'error'));
+
+// re-render the parts written by this script when the language changes
+function onLanguageChanged() {
+  drawSidebar();
+  drawGrid();
+  if (selected) openBook(selected.book_id);
+}

@@ -1,20 +1,22 @@
 {% extends "base.html" %}
 {% set active = 'hall' %}
+{% set page_key = 'page_hall' %}
 {% block title %}Reading Hall{% endblock %}
 {% block content %}
 <div class="hall-layout">
   <aside>
-    <div class="side-title">Sections</div>
+    <div class="side-title" data-i18n="sections">Sections</div>
     <div id="catList"></div>
   </aside>
 
   <main class="hall-main">
     <div class="hall-toolbar">
-      <h2>Reading hall <small id="chips"></small></h2>
-      <input class="search" id="search" aria-label="Search books" placeholder="Search the catalogue" autocomplete="off">
+      <h2><span data-i18n="reading_hall">Reading hall</span> <small id="chips"></small></h2>
+      <input class="search" id="search" aria-label="Search books" placeholder="Search the catalogue"
+             data-i18n-placeholder="search_placeholder" autocomplete="off">
     </div>
     <div class="cover-grid" id="grid"></div>
-    <div class="empty" id="noBooks" hidden>No books match your search.</div>
+    <div class="empty" id="noBooks" hidden data-i18n="no_books">No books match your search.</div>
   </main>
 </div>
 
@@ -27,8 +29,8 @@
       <h2 id="mTitle"></h2>
       <div class="by" id="mAuthor"></div>
       <div class="line"><span>ISBN</span><b id="mIsbn"></b></div>
-      <div class="line"><span>Section</span><b id="mCat"></b></div>
-      <div class="line"><span>Copies</span><b id="mCopies"></b></div>
+      <div class="line"><span data-i18n="section">Section</span><b id="mCat"></b></div>
+      <div class="line"><span data-i18n="copies">Copies</span><b id="mCopies"></b></div>
       <div class="modal-dots" id="mDots"></div>
       <div class="modal-actions" id="mActions"></div>
     </div>

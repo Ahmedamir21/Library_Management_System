@@ -57,7 +57,9 @@ function esc(s) {
 
 function fmtDate(d) {
   if (!d) return '-';
-  return new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  const text = new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  // bdi keeps the date in one left-to-right piece inside Arabic (right-to-left) pages
+  return '<bdi>' + text + '</bdi>';
 }
 
 function statusBadge(b) {
