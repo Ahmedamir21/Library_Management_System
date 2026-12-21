@@ -1,47 +1,118 @@
-{% extends "base.html" %}
-{% set active = 'hall' %}
-{% set page_key = 'page_hall' %}
-{% block title %}Reading Hall{% endblock %}
-{% block content %}
-<div class="hall-layout">
-  <aside>
-    <div class="side-title" data-i18n="sections">Sections</div>
-    <div id="catList"></div>
-  </aside>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<link rel="manifest" href="/static/manifest.webmanifest">
+<meta name="theme-color" content="#0a0f0d">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
 
-  <main class="hall-main">
-    <div class="hall-toolbar">
-      <h2><span data-i18n="reading_hall">Reading hall</span> <small id="chips"></small></h2>
-      <input class="search" id="search" aria-label="Search books" placeholder="Search the catalogue"
-             data-i18n-placeholder="search_placeholder" autocomplete="off">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%2317140f'/%3E%3Ctext x='16' y='23' font-family='Georgia' font-style='italic' font-size='20' fill='%23ff6a3d' text-anchor='middle'%3Ef%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://covers.openlibrary.org">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/style.css">
+<script>
+  (function () { var t = null; try { t = localStorage.getItem('folio-theme'); } catch (e) {}
+    if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.dataset.theme = t; })();
+</script>
+  <title>Discover · Folio Library</title>
+</head>
+<body>
+  <header class="topbar">
+    <a href="/" class="brand" aria-label="Folio home"><span class="brand-mark">f</span>Folio<b>.</b></a>
+    <nav class="nav" aria-label="Main">
+      <span class="nav-pill"></span>
+      <a href="/hall" class="active">Discover</a>
+      
+      <a href="/my-books" data-shelf-link class="">My shelf<span class="nav-count" id="navCount"></span></a>
+      
+    </nav>
+    <div class="top-spacer"></div>
+    <button class="search-pill" data-open-palette aria-label="Search books">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <span>Search the library</span><kbd>/</kbd>
+    </button>
+    <button class="icon-btn theme-toggle" data-theme-toggle aria-label="Switch light or dark mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g><path class="moon" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>
+<button class="icon-btn" data-install hidden onclick="installApp()" aria-label="Install app" title="Install app"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/></svg></button>
+    <div class="user-chip">
+      <span class="avatar" id="meAvatar">{{ user.name[:1] }}</span>
+      <span class="who-text"><b>{{ user.name }}</b><br><span class="role">{{ user.role }}</span></span>
     </div>
-    <div class="cover-grid" id="grid"></div>
-    <div class="empty" id="noBooks" hidden data-i18n="no_books">No books match your search.</div>
-  </main>
-</div>
+    <button class="btn ghost small" onclick="logout()">Log out</button>
+  </header>
 
-<div class="overlay" id="overlay" hidden>
-  <div class="book-modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
-    <button class="close-x" id="closeDetail" aria-label="Close">&times;</button>
-    <div class="modal-cover cover" id="mCover"></div>
-    <div>
-      <div class="crumb" id="mCrumb"></div>
-      <h2 id="mTitle"></h2>
-      <div class="by" id="mAuthor"></div>
-      <div class="line"><span>ISBN</span><b id="mIsbn"></b></div>
-      <div class="line"><span data-i18n="section">Section</span><b id="mCat"></b></div>
-      <div class="line"><span data-i18n="copies">Copies</span><b id="mCopies"></b></div>
-      <div class="modal-dots" id="mDots"></div>
-      <div class="qr-line">
-        <img class="qr" id="mQr" alt="ISBN QR code" width="84" height="84">
-        <span class="note" data-i18n="scan_isbn">Scan the ISBN</span>
+  
+<main class="discover">
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow reveal"><span class="pulse"></span><span id="heroStat">Opening the shelves…</span></p>
+      <h1 class="display reveal" style="--d:.08s" id="heroTitle">Read the book that <em>changes</em> how you work.</h1>
+      <p class="lede reveal" style="--d:.16s" id="heroLede">A small library with a big productivity shelf. Find a book, request it in one click and collect it at the desk.</p>
+      <div class="hero-actions reveal" style="--d:.24s">
+        <button class="btn primary big" id="surpriseBtn"><span style="width:16px;height:16px;display:inline-grid">&#10022;</span> Surprise me</button>
+        <button class="search-pill" data-open-palette style="min-width:280px">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <span>Title, author or ISBN</span><kbd>/</kbd>
+        </button>
       </div>
-      <div class="modal-actions" id="mActions"></div>
     </div>
+    <div class="hero-stage" id="heroStage">
+      <div class="halo"></div>
+      <div class="orbit"></div>
+      <div class="fan" id="fan"></div>
+      <div id="pick"></div>
+    </div>
+  </section>
+
+  <div class="marquee" aria-hidden="true"><div class="marquee-track" id="marquee"></div></div>
+
+  <div class="chips-bar">
+    <div class="chips" id="chips"><span class="chip-pill"></span></div>
+    <select class="select" id="sort" aria-label="Sort books">
+      <option value="featured">Featured</option>
+      <option value="az">Title A–Z</option>
+      <option value="avail">Most available</option>
+      <option value="author">Author</option>
+    </select>
   </div>
+
+  <section id="shelves" aria-live="polite">
+    <div class="grid"><div class="skel skel-card"></div><div class="skel skel-card"></div><div class="skel skel-card"></div><div class="skel skel-card"></div><div class="skel skel-card"></div></div>
+  </section>
+</main>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-backdrop" id="sheetBackdrop"></div>
+  <article class="sheet-panel" id="sheetPanel" role="dialog" aria-modal="true" aria-label="Book details"></article>
 </div>
-{% endblock %}
-{% block scripts %}
-<script>const ROLE = "{{ user.role }}";</script>
+
+
+  <script>const ROLE = "{{ user.role }}"; const ME = "{{ user.name }}";</script>
+  <script src="/static/js/common.js"></script>
+  <script>
+    // avatar colour + live counter in the nav (active loans for members, pending requests for librarians)
+    document.getElementById('meAvatar').outerHTML = avatar(ME);
+    window.refreshNavCount = async function () {
+      try {
+        const el = document.getElementById('navCount');
+        if (ROLE === 'member') {
+          const list = await api('/borrowings');
+          el.textContent = list.filter(b => b.status === 'Pending' || b.status === 'Borrowed').length || '';
+        } else {
+          const d = await api('/dashboard');
+          el.textContent = d.pending || '';
+        }
+      } catch (e) { /* not important */ }
+    };
+    refreshNavCount();
+  </script>
+  
 <script src="/static/js/hall.js"></script>
-{% endblock %}
+
+</body>
+</html>
