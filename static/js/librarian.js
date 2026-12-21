@@ -116,11 +116,28 @@ async function renderOverview() {
         '<div class="legend"><span><i style="background:var(--ink)"></i>On shelf</span><span><i style="background:var(--accent)"></i>Out</span></div></div>' + chart + '</div>' +
       '<div class="card reveal" style="--d:.08s"><div class="section-title" style="margin:0 0 6px"><h2 style="font-size:28px">Needs <em>attention</em></h2></div>' +
         '<div class="mini-list">' + attentionHtml + '</div></div>' +
-    '</div>';
+    '</div>' +
+    '<div class="card reveal" style="margin-top:18px"><div class="section-title" style="margin:0 0 12px"><h2 style="font-size:28px">Download the records</h2>' +
+      '<span class="muted" style="font-size:13px">CSV or Excel, per table</span></div>' +
+      '<div style="display:flex; gap:8px; flex-wrap:wrap">' +
+      ['borrowings', 'reservations', 'books', 'members'].map(k =>
+        '<button class="btn ghost small" data-export="' + k + '">' + k[0].toUpperCase() + k.slice(1) + '</button>').join('') +
+      '</div></div>';
   countUp(view);
   observeReveals(view);
   view.querySelectorAll('[data-approve]').forEach(b => b.onclick = () =>
     act(() => api('/borrowings/' + b.dataset.approve + '/approve', { method: 'POST' }), b.closest('.mini-item')));
+  view.querySelectorAll('[data-export]').forEach(b => b.onclick = () => openExport(b.dataset.export));
+}
+
+function openExport(kind) {
+  const dlg = document.getElementById('exportDlg');
+  const label = kind[0].toUpperCase() + kind.slice(1);
+  document.getElementById('exportTitle').textContent = 'Download · ' + label;
+  document.getElementById('exportCsv').onclick = () => { dlg.close(); location.href = '/api/export/' + kind + '.csv'; };
+  document.getElementById('exportXlsx').onclick = () => { dlg.close(); location.href = '/api/export/' + kind + '.xlsx'; };
+  document.getElementById('exportClose').onclick = () => dlg.close();
+  dlg.showModal();
 }
 
 // ---------- requests ----------
