@@ -1,52 +1,67 @@
-// Librarian panel: one page, tabs switch the content
+// Librarian desk: tabs with a sliding pill, animated dashboard, catalogue with covers
 
 const view = document.getElementById('view');
-let tab = 'overview';
+const tabsEl = document.getElementById('tabs');
+const TABS = ['overview', 'requests', 'loans', 'queue', 'books', 'categories', 'members'];
+let tab = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'overview';
 let cats = [];
+let bookCache = new Map();
 let editingBookId = null;
-let exportKind = 'borrowings';
 
-const exportDlg = document.getElementById('exportDlg');
-document.getElementById('exportCsv').onclick = () => { exportDlg.close(); window.location = '/api/export/' + exportKind + '.csv'; };
-document.getElementById('exportXlsx').onclick = () => { exportDlg.close(); window.location = '/api/export/' + exportKind + '.xlsx'; };
-document.getElementById('exportClose').onclick = () => exportDlg.close();
+document.getElementById('deskDate').textContent =
+  new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + ' · ' + greetingWord() + ', ' + ME.split(' ')[0];
+function greetingWord() { const h = new Date().getHours(); return h < 12 ? 'good morning' : h < 18 ? 'good afternoon' : 'good evening'; }
 
-document.getElementById('tabs').onclick = (e) => {
-  const btn = e.target.closest('button');
-  if (!btn) return;
-  tab = btn.dataset.tab;
-  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b === btn));
+// ---------- tabs ----------
+function setTab(t, push) {
+  tab = t;
+  tabsEl.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  movePill(tabsEl, tabsEl.querySelector('.seg-pill'), tabsEl.querySelector('button.on'));
+  if (push) history.replaceState(null, '', '#' + t);
   render();
-};
+}
+tabsEl.onclick = (e) => { const b = e.target.closest('button'); if (b) setTab(b.dataset.tab, true); };
+addEventListener('resize', () => movePill(tabsEl, tabsEl.querySelector('.seg-pill'), tabsEl.querySelector('button.on')));
+if (document.fonts) document.fonts.ready.then(() => movePill(tabsEl, tabsEl.querySelector('.seg-pill'), tabsEl.querySelector('button.on')));
 
 async function render() {
-  view.innerHTML = '<div class="empty">' + t('loading') + '</div>';
+  view.innerHTML = '<div class="bento"><div class="skel" style="height:120px"></div><div class="skel" style="height:120px"></div><div class="skel" style="height:120px"></div><div class="skel" style="height:120px"></div></div>';
   try {
-    if (tab === 'overview') await renderOverview();
-    if (tab === 'requests') await renderRequests();
-    if (tab === 'loans') await renderLoans();
-    if (tab === 'queue') await renderQueue();
-    if (tab === 'books') await renderBooks();
-    if (tab === 'categories') await renderCategories();
-    if (tab === 'members') await renderMembers();
-    if (tab === 'activity') await renderActivity();
-    refreshPendingCount();
+    const books = await api('/books');
+    bookCache = new Map(books.map(b => [b.book_id, b]));
+    const fn = { overview: renderOverview, requests: renderRequests, loans: renderLoans, queue: renderQueue,
+                 books: () => renderBooks(books), categories: renderCategories, members: () => renderMembers(books) }[tab];
+    await fn();
+    view.classList.remove('stagger'); void view.offsetWidth;
+    refreshCounts();
   } catch (err) {
-    view.innerHTML = '<div class="empty">' + esc(err.message) + '</div>';
+    view.innerHTML = '<div class="empty"><span class="serif">Could not load this tab</span>' + esc(err.message) + '</div>';
   }
 }
-
-async function refreshPendingCount() {
+async function refreshCounts() {
   try {
     const d = await api('/dashboard');
-    document.getElementById('pendingCount').textContent = d.pending ? '(' + d.pending + ')' : '';
+    document.getElementById('pendingCount').textContent = d.pending || '';
+    document.getElementById('navCount').textContent = d.pending || '';
   } catch (e) { /* not important */ }
 }
+const bookOf = r => Object.assign({ isbn: '', title: r.title, author: r.author }, bookCache.get(r.book_id) || {});
+function bookCell(r, sub) {
+  return '<div class="cell-book">' + cover(bookOf(r), { size: 'M' }) + '<div><b>' + esc(r.title) + '</b><small>' + esc(sub == null ? r.author : sub) + '</small></div></div>';
+}
+function memberCell(name) { return '<div class="cell-book">' + avatar(name) + '<span>' + esc(name) + '</span></div>'; }
+function dueChip(b) {
+  const d = daysUntil(b.due_date);
+  if (d < 0) return '<span class="pill out">' + -d + ' days late</span>';
+  if (d <= 3) return '<span class="pill low">' + (d === 0 ? 'Due today' : d + ' days left') + '</span>';
+  return '<span class="pill avail">' + d + ' days left</span>';
+}
 
-// run an action, show the server message, redraw
-async function act(fn) {
+// run an action; optional element slides out first
+async function act(fn, rowEl) {
   try {
     const res = await fn();
+    if (rowEl && !REDUCED) { rowEl.classList.add('removing'); await new Promise(r => setTimeout(r, 380)); }
     toast((res && res.message) || 'Done');
   } catch (err) {
     toast(err.message, 'error');
@@ -55,276 +70,243 @@ async function act(fn) {
 }
 
 // ---------- overview ----------
-
 async function renderOverview() {
-  const [d, loans, s] = await Promise.all([api('/dashboard'), api('/borrowings?status=Borrowed'), api('/stats')]);
+  const [d, loans, pending, categories] = await Promise.all([
+    api('/dashboard'), api('/borrowings?status=Borrowed'), api('/borrowings?status=Pending'), api('/categories')]);
   const overdue = loans.filter(l => l.is_overdue);
+  const tile = (n, label, icon, cls) => '<div class="tile spot ' + (cls || '') + '"><span class="spark">' + ICONS[icon] + '</span>' +
+    '<div class="num" data-count="' + n + '">0</div><div class="lbl">' + label + '</div></div>';
+
+  // inventory per section
+  const books = [...bookCache.values()];
+  const rows = categories.map(c => {
+    const list = books.filter(b => b.category_id === c.category_id);
+    return { name: c.name, total: list.reduce((s, b) => s + b.total_copies, 0), free: list.reduce((s, b) => s + b.available_copies, 0) };
+  }).sort((a, b) => b.total - a.total);
+  const max = Math.max(1, ...rows.map(r => r.total));
+  const chart = rows.map((r, i) => {
+    const out = r.total - r.free, delay = 'animation-delay:' + (i * 70) + 'ms';
+    return '<div class="chart-row"><span class="name">' + esc(r.name) + '</span><div class="chart-bar">' +
+      '<span class="free" style="width:' + (r.free / max * 100) + '%;' + delay + '"></span>' +
+      '<span class="out" style="left:' + (r.free / max * 100) + '%;width:' + (out / max * 100) + '%;' + delay + '"></span></div>' +
+      '<span class="val">' + r.free + '/' + r.total + '</span></div>';
+  }).join('');
+
+  const attention = overdue.map(l => ({ l, kind: 'overdue' })).concat(pending.map(l => ({ l, kind: 'pending' }))).slice(0, 7);
+  const attentionHtml = attention.length ? attention.map(({ l, kind }) =>
+    '<div class="mini-item">' + cover(bookOf(l), { size: 'M' }) +
+    '<div class="grow"><b style="font-weight:500">' + esc(l.title) + '</b><div class="muted" style="font-size:12.5px">' + esc(l.member_name) + ' · ' +
+    (kind === 'overdue' ? 'was due ' + fmtDate(l.due_date) : 'requested ' + fmtDate(l.borrow_date)) + '</div></div>' +
+    (kind === 'overdue' ? '<span class="badge overdue">Overdue</span>' : '<button class="btn small" data-approve="' + l.borrow_id + '">Approve</button>') +
+    '</div>').join('') : '<div class="empty" style="padding:30px 10px"><span class="serif">All calm</span>Nothing overdue, nothing waiting.</div>';
+
   view.innerHTML =
-    '<div class="tiles">' +
-    tile(d.books, t('books')) + tile(d.total_copies, t('total_copies')) + tile(d.available_copies, t('available_copies')) +
-    tile(d.borrowed, t('borrowed_now')) + tile(d.pending, t('pending_requests'), d.pending > 0) +
-    tile(d.overdue, t('overdue'), d.overdue > 0) + tile(d.waiting, t('waiting_in_queues')) + tile(d.members, t('members')) + '</div>' +
-    '<div class="chart-grid">' +
-    chartCard(t('books_per_section'), s.categories.map(c => ({ label: c.name, count: c.count }))) +
-    chartCard(t('borrowings_6_months'), s.months.map(m => ({ label: m.label, count: m.count }))) +
+    '<div class="bento stagger">' +
+      tile(d.books, 'Titles in the catalogue', 'book', 'hot') +
+      tile(d.available_copies, 'Copies on the shelves', 'copies') +
+      tile(d.borrowed, 'Borrowed right now', 'hand') +
+      tile(d.members, 'Members', 'users') +
+      tile(d.pending, 'Requests to approve', 'inbox', d.pending ? 'warn' : '') +
+      tile(d.overdue, 'Overdue books', 'alert', d.overdue ? 'warn' : '') +
+      tile(d.waiting, 'People on waitlists', 'clock') +
+      tile(d.total_copies, 'Copies owned in total', 'copies') +
     '</div>' +
-    '<div class="card"><h3 style="margin-top:0;font-weight:400">' + t('download_records') + '</h3>' +
-    '<div class="side-title">' + t('table') + '</div>' +
-    '<div class="pill-tabs" id="exportKindTabs">' +
-      ['borrowings', 'reservations', 'books', 'members'].map((k, i) =>
-        '<button data-kind="' + k + '"' + (i === 0 ? ' class="on"' : '') + '>' + t(k) + '</button>').join('') +
+    '<div class="dash-grid">' +
+      '<div class="card reveal"><div class="section-title" style="margin:0 0 14px"><h2 style="font-size:28px">Shelves by section</h2>' +
+        '<div class="legend"><span><i style="background:var(--ink)"></i>On shelf</span><span><i style="background:var(--accent)"></i>Out</span></div></div>' + chart + '</div>' +
+      '<div class="card reveal" style="--d:.08s"><div class="section-title" style="margin:0 0 6px"><h2 style="font-size:28px">Needs <em>attention</em></h2></div>' +
+        '<div class="mini-list">' + attentionHtml + '</div></div>' +
     '</div>' +
-    '</div>' +
-    '<div class="card"><h3 style="margin-top:0;font-weight:400">' + t('overdue_books') + '</h3>' +
-    (overdue.length
-      ? '<table><thead><tr><th>' + t('book') + '</th><th>' + t('member') + '</th><th>' + t('due') + '</th></tr></thead><tbody>' +
-        overdue.map(l => '<tr><td>' + esc(l.title) + '</td><td>' + esc(l.member_name) + '</td><td>' + fmtDate(l.due_date) + '</td></tr>').join('') +
-        '</tbody></table>'
-      : '<div class="empty">' + t('nothing_overdue') + '</div>') + '</div>';
-  const kindTabs = document.getElementById('exportKindTabs');
-  kindTabs.querySelectorAll('button').forEach(b => b.onclick = () => {
-    exportKind = b.dataset.kind;
-    kindTabs.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
-    document.getElementById('exportTitle').textContent = t('download_records') + ' · ' + t(exportKind);
-    exportDlg.showModal();
-  });
+    '<div class="card reveal" style="margin-top:18px"><div class="section-title" style="margin:0 0 12px"><h2 style="font-size:28px">Download the records</h2>' +
+      '<span class="muted" style="font-size:13px">CSV or Excel, per table</span></div>' +
+      '<div style="display:flex; gap:8px; flex-wrap:wrap">' +
+      ['borrowings', 'reservations', 'books', 'members'].map(k =>
+        '<button class="btn ghost small" data-export="' + k + '">' + k[0].toUpperCase() + k.slice(1) + '</button>').join('') +
+      '</div></div>';
+  countUp(view);
+  observeReveals(view);
+  view.querySelectorAll('[data-approve]').forEach(b => b.onclick = () =>
+    act(() => api('/borrowings/' + b.dataset.approve + '/approve', { method: 'POST' }), b.closest('.mini-item')));
+  view.querySelectorAll('[data-export]').forEach(b => b.onclick = () => openExport(b.dataset.export));
 }
 
-function chartCard(title, rows) {
-  const max = Math.max(1, ...rows.map(r => r.count));
-  return '<div class="chart-card"><h3>' + title + '</h3>' +
-    rows.map(r => '<div class="chart-row"><span class="k">' + esc(r.label) + '</span>' +
-      '<span class="bar"><i style="width:' + Math.round((r.count / max) * 100) + '%"></i></span>' +
-      '<span class="v">' + r.count + '</span></div>').join('') + '</div>';
+function openExport(kind) {
+  const dlg = document.getElementById('exportDlg');
+  const label = kind[0].toUpperCase() + kind.slice(1);
+  document.getElementById('exportTitle').textContent = 'Download · ' + label;
+  document.getElementById('exportCsv').onclick = () => { dlg.close(); location.href = '/api/export/' + kind + '.csv'; };
+  document.getElementById('exportXlsx').onclick = () => { dlg.close(); location.href = '/api/export/' + kind + '.xlsx'; };
+  document.getElementById('exportClose').onclick = () => dlg.close();
+  dlg.showModal();
 }
 
-function tile(n, label, warn) {
-  return '<div class="tile' + (warn ? ' warn' : '') + '"><div class="num">' + n + '</div><div class="lbl">' + label + '</div></div>';
-}
-
-// ---------- requests (pending) ----------
-
+// ---------- requests ----------
 async function renderRequests() {
   const list = await api('/borrowings?status=Pending');
-  view.innerHTML = '<div class="card">' + (list.length
-    ? '<table><thead><tr><th>' + t('book') + '</th><th>' + t('member') + '</th><th>' + t('requested') + '</th><th></th></tr></thead><tbody>' +
-      list.map(b => '<tr><td><b>' + esc(b.title) + '</b></td><td>' + esc(b.member_name) + '</td><td>' + fmtDate(b.borrow_date) + '</td>' +
-        '<td><div class="row-actions">' +
-        '<button class="btn small" data-approve="' + b.borrow_id + '">' + t('approve') + '</button>' +
-        '<button class="btn danger small" data-reject="' + b.borrow_id + '">' + t('reject') + '</button></div></td></tr>').join('') +
-      '</tbody></table>'
-    : '<div class="empty">' + t('no_pending') + '</div>') + '</div>';
-  view.querySelectorAll('[data-approve]').forEach(b => b.onclick = () => act(() => api('/borrowings/' + b.dataset.approve + '/approve', { method: 'POST' })));
-  view.querySelectorAll('[data-reject]').forEach(b => b.onclick = () => act(() => api('/borrowings/' + b.dataset.reject + '/reject', { method: 'POST' })));
+  view.innerHTML = list.length ? '<div class="request-cards stagger">' + list.map(b =>
+    '<div class="req spot">' + cover(bookOf(b), { size: 'M' }) +
+    '<div class="body"><div class="t">' + esc(b.title) + '</div><div class="m">' + esc(b.author) + '</div>' +
+    '<div class="cell-book" style="margin-top:6px">' + avatar(b.member_name) + '<div><b>' + esc(b.member_name) + '</b><small>requested ' + fmtDate(b.borrow_date) + '</small></div></div>' +
+    '<div class="row-actions"><button class="btn primary small" data-approve="' + b.borrow_id + '">Approve · hand over</button>' +
+    '<button class="btn danger small" data-reject="' + b.borrow_id + '">Reject</button></div></div></div>').join('') + '</div>'
+    : '<div class="card empty"><span class="serif">Inbox zero</span>No requests are waiting for approval.</div>';
+  view.querySelectorAll('[data-approve]').forEach(b => b.onclick = () => act(() => api('/borrowings/' + b.dataset.approve + '/approve', { method: 'POST' }), b.closest('.req')));
+  view.querySelectorAll('[data-reject]').forEach(b => b.onclick = () => act(() => api('/borrowings/' + b.dataset.reject + '/reject', { method: 'POST' }), b.closest('.req')));
 }
 
 // ---------- on loan ----------
-
 async function renderLoans() {
-  const list = await api('/borrowings?status=Borrowed');
-  view.innerHTML = '<div class="card">' + (list.length
-    ? '<table><thead><tr><th>' + t('book') + '</th><th>' + t('member') + '</th><th>' + t('due') + '</th><th>' + t('status') + '</th><th></th></tr></thead><tbody>' +
-      list.map(b => '<tr><td><b>' + esc(b.title) + '</b></td><td>' + esc(b.member_name) + '</td><td>' + fmtDate(b.due_date) + '</td>' +
-        '<td>' + statusBadge(b) + '</td>' +
-        '<td><div class="row-actions"><button class="btn small" data-return="' + b.borrow_id + '">' + t('record_return') + '</button></div></td></tr>').join('') +
+  const list = (await api('/borrowings?status=Borrowed')).sort((a, b) => new Date(a.due_date) - new Date(b.due_date));
+  view.innerHTML = '<div class="card table-wrap">' + (list.length
+    ? '<table><thead><tr><th>Book</th><th>Member</th><th>Due</th><th></th><th></th></tr></thead><tbody class="stagger">' +
+      list.map(b => '<tr><td>' + bookCell(b) + '</td><td>' + memberCell(b.member_name) + '</td><td>' + fmtDate(b.due_date) + '</td>' +
+        '<td>' + dueChip(b) + (b.renewal_count ? ' <span class="pill plain">renewed</span>' : '') + '</td>' +
+        '<td><div class="row-actions"><button class="btn small" data-return="' + b.borrow_id + '">Record return</button></div></td></tr>').join('') +
       '</tbody></table>'
-    : '<div class="empty">' + t('no_loans') + '</div>') + '</div>';
-  view.querySelectorAll('[data-return]').forEach(b => b.onclick = () => act(() => api('/borrowings/' + b.dataset.return + '/return', { method: 'POST' })));
+    : '<div class="empty"><span class="serif">Every book is home</span>Nothing is on loan right now.</div>') + '</div>';
+  view.querySelectorAll('[data-return]').forEach(b => b.onclick = () => act(() => api('/borrowings/' + b.dataset.return + '/return', { method: 'POST' }), b.closest('tr')));
 }
 
-// ---------- reservation queues ----------
-
+// ---------- waitlists ----------
 async function renderQueue() {
   const list = await api('/reservations');
-  view.innerHTML = '<div class="card">' + (list.length
-    ? '<table><thead><tr><th>' + t('book') + '</th><th>' + t('member') + '</th><th>' + t('reserved') + '</th><th>' + t('position') + '</th></tr></thead><tbody>' +
-      list.map(r => '<tr><td><b>' + esc(r.title) + '</b></td><td>' + esc(r.member_name) + '</td><td>' + fmtDate(r.reserved_at) + '</td><td>#' + r.position + '</td></tr>').join('') +
-      '</tbody></table><p class="who" style="margin:12px 4px 0">' + t('queue_note') + '</p>'
-    : '<div class="empty">' + t('nobody_waiting') + '</div>') + '</div>';
+  if (!list.length) { view.innerHTML = '<div class="card empty"><span class="serif">No waitlists</span>Nobody is waiting for a book.</div>'; return; }
+  const byBook = new Map();
+  list.forEach(r => { if (!byBook.has(r.book_id)) byBook.set(r.book_id, []); byBook.get(r.book_id).push(r); });
+  view.innerHTML = '<div class="request-cards stagger">' + [...byBook.values()].map(rs =>
+    '<div class="req spot">' + cover(bookOf(rs[0]), { size: 'M' }) +
+    '<div class="body"><div class="t">' + esc(rs[0].title) + '</div><div class="m">' + rs.length + ' waiting · next returned copy goes to #1</div>' +
+    rs.map(r => '<div class="cell-book" style="margin-top:6px"><span class="pill ' + (r.position === 1 ? 'mine' : 'plain') + '">#' + r.position + '</span>' +
+      avatar(r.member_name) + '<div><b>' + esc(r.member_name) + '</b><small>since ' + fmtDate(r.reserved_at) + '</small></div></div>').join('') +
+    '</div></div>').join('') + '</div>';
 }
 
-// ---------- books ----------
-
-let lastBooks = [];
-let booksQuery = '';
-let booksSort = { key: 'title', dir: 'asc' };
-
-async function renderBooks() {
-  const [books, c] = await Promise.all([api('/books'), api('/categories')]);
-  cats = c;
-  lastBooks = books;
-  drawBooksTable();
-}
-
-function filteredBooks() {
-  const q = booksQuery.toLowerCase();
-  const list = lastBooks.filter(b => !q ||
-    b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q) ||
-    b.isbn.includes(q) || b.category.toLowerCase().includes(q));
-  return sortList(list, booksSort.key, booksSort.dir);
-}
-
-function bookRow(b) {
-  return '<tr><td><b>' + esc(b.title) + '</b></td><td>' + esc(b.author) + '</td><td>' + esc(b.isbn) + '</td><td>' + esc(b.category) + '</td>' +
-    '<td>' + b.available_copies + ' / ' + b.total_copies + '</td>' +
-    '<td><div class="row-actions"><button class="btn ghost small" data-edit="' + b.book_id + '">' + t('edit_book') + '</button>' +
-    '<button class="btn danger small" data-del="' + b.book_id + '">' + t('delete') + '</button></div></td></tr>';
-}
-
-function bindBookRows(rows) {
-  view.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => openBookDialog(rows.find(x => x.book_id == b.dataset.edit)));
-  view.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
-    const book = rows.find(x => x.book_id == b.dataset.del);
-    if (confirm(t('confirm_book', { title: book.title }))) act(async () => { await api('/books/' + book.book_id, { method: 'DELETE' }); return { message: t('book_deleted') }; });
-  });
-}
-
-function drawBooksTable() {
-  const rows = filteredBooks();
-  const arrow = (key) => booksSort.key === key ? (booksSort.dir === 'asc' ? ' ▲' : ' ▼') : '';
-  const th = (key, label) => '<th class="sortable" data-sort="' + key + '">' + label + arrow(key) + '</th>';
-  view.innerHTML =
-    '<div class="toolbar"><input id="bookFilter" placeholder="' + t('filter') + '" aria-label="' + t('filter') + '" style="max-width:280px"><div class="grow"></div>' +
-    '<button class="btn" id="addBook">' + t('add_book') + '</button></div>' +
-    '<div class="card"><table><thead><tr>' + th('title', t('title')) + th('author', t('author')) + th('isbn', 'ISBN') +
-    th('category', t('category')) + th('total_copies', t('copies')) + '<th></th></tr></thead><tbody>' +
-    rows.map(bookRow).join('') + '</tbody></table></div>';
-  document.getElementById('addBook').onclick = () => openBookDialog(null);
-  document.getElementById('bookFilter').oninput = (e) => {
-    booksQuery = e.target.value.trim();
-    const rows2 = filteredBooks();
-    view.querySelector('tbody').innerHTML = rows2.map(bookRow).join('');
-    bindBookRows(rows2);
+// ---------- catalogue ----------
+async function renderBooks(books) {
+  cats = await api('/categories');
+  view.innerHTML = '<div class="toolbar"><input id="bookFilter" placeholder="Filter by title, author, ISBN…" autocomplete="off">' +
+    '<select class="select" id="catFilter"><option value="">All sections</option>' + cats.map(c => '<option value="' + c.category_id + '">' + esc(c.name) + '</option>').join('') + '</select>' +
+    '<div class="grow"></div><span class="muted" id="bookCount"></span><button class="btn primary" id="addBook">+ Add book</button></div>' +
+    '<div class="card table-wrap"><table><thead><tr><th>Book</th><th>ISBN</th><th>Section</th><th>Copies</th><th></th></tr></thead><tbody id="bookRows"></tbody></table></div>';
+  const draw = () => {
+    const q = document.getElementById('bookFilter').value.trim().toLowerCase();
+    const c = document.getElementById('catFilter').value;
+    const list = books.filter(b => (!c || String(b.category_id) === c) && (!q || (b.title + ' ' + b.author + ' ' + b.isbn).toLowerCase().includes(q)));
+    document.getElementById('bookCount').textContent = list.length + ' of ' + books.length;
+    document.getElementById('bookRows').innerHTML = list.map(b =>
+      '<tr><td>' + bookCell(b) + '</td><td class="muted">' + esc(b.isbn) + '</td><td>' + esc(b.category) + '</td>' +
+      '<td style="min-width:140px"><div class="chart-bar" style="height:8px"><span class="free" style="width:' + (b.total_copies ? b.available_copies / b.total_copies * 100 : 0) + '%"></span></div>' +
+      '<small class="muted">' + b.available_copies + ' of ' + b.total_copies + ' on the shelf</small></td>' +
+      '<td><div class="row-actions"><a class="btn ghost small" href="/hall#book-' + b.book_id + '">View</a><button class="btn ghost small" data-edit="' + b.book_id + '">Edit</button>' +
+      '<button class="btn danger small" data-del="' + b.book_id + '">Delete</button></div></td></tr>').join('') ||
+      '<tr><td colspan="5" class="empty">No book matches.</td></tr>';
+    view.querySelectorAll('[data-edit]').forEach(btn => btn.onclick = () => openBookDialog(books.find(x => x.book_id == btn.dataset.edit)));
+    view.querySelectorAll('[data-del]').forEach(btn => btn.onclick = () => {
+      const book = books.find(x => x.book_id == btn.dataset.del);
+      if (confirm('Delete "' + book.title + '"? This cannot be undone.'))
+        act(async () => { await api('/books/' + book.book_id, { method: 'DELETE' }); return { message: 'Book deleted' }; }, btn.closest('tr'));
+    });
   };
-  view.querySelectorAll('[data-sort]').forEach(el => el.onclick = () => {
-    const key = el.dataset.sort;
-    booksSort = { key, dir: booksSort.key === key && booksSort.dir === 'asc' ? 'desc' : 'asc' };
-    drawBooksTable();
-  });
-  bindBookRows(rows);
+  document.getElementById('bookFilter').oninput = draw;
+  document.getElementById('catFilter').onchange = draw;
+  document.getElementById('addBook').onclick = () => openBookDialog(null);
+  draw();
 }
 
+// ---------- book dialog with live cover preview ----------
 const bookDlg = document.getElementById('bookDlg');
+const F = id => document.getElementById(id);
+function preview() {
+  const b = { title: F('f-title').value || 'Untitled', author: F('f-author').value || 'Author', isbn: F('f-isbn').value.replace(/[^0-9Xx]/g, ''), cover_url: F('f-cover').value.trim() || null };
+  F('dlgCover').innerHTML = (b.isbn || b.cover_url) ? cover(b, { size: 'L', eager: true, glare: true }) : cover(Object.assign({}, b, { cover_url: 'about:blank' }), { glare: true });
+}
+['f-title', 'f-author', 'f-isbn', 'f-cover'].forEach(id => F(id).addEventListener('input', () => { clearTimeout(preview.t); preview.t = setTimeout(preview, 350); }));
+F('autoCover').onclick = () => {
+  const isbn = F('f-isbn').value.replace(/[^0-9Xx]/g, '');
+  if (!isbn) { F('bookMsg').textContent = 'Type the ISBN first'; return; }
+  F('f-cover').value = 'https://covers.openlibrary.org/b/isbn/' + isbn + '-L.jpg';
+  preview();
+};
+attachTilt(F('dlgTilt'), F('dlgTilt'));
 
-function openBookDialog(book) {
+async function openBookDialog(book) {
+  if (!cats.length) cats = await api('/categories');
   editingBookId = book ? book.book_id : null;
-  document.getElementById('bookDlgTitle').textContent = book ? t('edit_book') : t('add_book');
-  document.getElementById('f-title').value = book ? book.title : '';
-  document.getElementById('f-author').value = book ? book.author : '';
-  document.getElementById('f-isbn').value = book ? book.isbn : '';
-  document.getElementById('f-total').value = book ? book.total_copies : 1;
-  document.getElementById('f-cat').innerHTML = cats.map(c =>
-    '<option value="' + c.category_id + '"' + (book && book.category_id === c.category_id ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('');
-  document.getElementById('bookMsg').textContent = '';
+  F('bookDlgTitle').innerHTML = book ? 'Edit <em class="serif" style="color:var(--accent)">book</em>' : 'Add a <em class="serif" style="color:var(--accent)">book</em>';
+  F('f-title').value = book ? book.title : '';
+  F('f-author').value = book ? book.author : '';
+  F('f-isbn').value = book ? book.isbn : '';
+  F('f-total').value = book ? book.total_copies : 1;
+  F('f-cover').value = book && book.cover_url ? book.cover_url : '';
+  F('f-desc').value = book && book.description ? book.description : '';
+  F('f-cat').innerHTML = cats.map(c => '<option value="' + c.category_id + '"' + (book && book.category_id === c.category_id ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('');
+  F('bookMsg').textContent = '';
+  preview();
   bookDlg.showModal();
 }
-
-document.getElementById('bookCancel').onclick = () => bookDlg.close();
-document.getElementById('bookForm').onsubmit = async (e) => {
+F('quickAdd').onclick = () => openBookDialog(null);
+F('bookCancel').onclick = () => bookDlg.close();
+F('bookForm').onsubmit = async (e) => {
   e.preventDefault();
   const payload = {
-    title: document.getElementById('f-title').value,
-    author: document.getElementById('f-author').value,
-    isbn: document.getElementById('f-isbn').value,
-    total_copies: document.getElementById('f-total').value,
-    category_id: document.getElementById('f-cat').value,
+    title: F('f-title').value, author: F('f-author').value, isbn: F('f-isbn').value,
+    total_copies: F('f-total').value, category_id: F('f-cat').value,
+    cover_url: F('f-cover').value, description: F('f-desc').value,
   };
+  F('bookSave').disabled = true;
   try {
     if (editingBookId) await api('/books/' + editingBookId, { method: 'PUT', body: payload });
     else await api('/books', { method: 'POST', body: payload });
     bookDlg.close();
-    toast(editingBookId ? 'Book updated' : 'Book added');
-    render();
+    toast(editingBookId ? 'Book updated' : 'Book added to the catalogue');
+    if (tab !== 'books' && !editingBookId) setTab('books', true); else render();
   } catch (err) {
-    document.getElementById('bookMsg').textContent = err.message;
+    F('bookMsg').textContent = err.message;
   }
+  F('bookSave').disabled = false;
 };
 
-// ---------- categories ----------
-
+// ---------- sections ----------
 async function renderCategories() {
   const list = await api('/categories');
   view.innerHTML =
-    '<div class="toolbar"><input id="newCat" placeholder="' + t('new_category') + '" style="max-width:280px"><button class="btn" id="addCat">' + t('add_category') + '</button></div>' +
-    '<div class="card"><table><thead><tr><th>' + t('name') + '</th><th>' + t('books') + '</th><th></th></tr></thead><tbody>' +
-    list.map(c => '<tr><td><b>' + esc(c.name) + '</b></td><td>' + c.book_count + '</td>' +
-      '<td><div class="row-actions"><button class="btn ghost small" data-rename="' + c.category_id + '">' + t('rename') + '</button>' +
-      '<button class="btn danger small" data-delcat="' + c.category_id + '">' + t('delete') + '</button></div></td></tr>').join('') +
+    '<div class="toolbar"><input id="newCat" placeholder="New section name"><button class="btn primary" id="addCat">Add section</button></div>' +
+    '<div class="card table-wrap"><table><thead><tr><th>Section</th><th>Books</th><th></th></tr></thead><tbody class="stagger">' +
+    list.map(c => '<tr><td><span class="serif" style="font-size:22px">' + esc(c.name) + '</span></td><td><span class="pill plain">' + c.book_count + ' books</span></td>' +
+      '<td><div class="row-actions"><button class="btn ghost small" data-rename="' + c.category_id + '">Rename</button>' +
+      '<button class="btn danger small" data-delcat="' + c.category_id + '">Delete</button></div></td></tr>').join('') +
     '</tbody></table></div>';
-  document.getElementById('addCat').onclick = () => {
-    const name = document.getElementById('newCat').value;
-    act(async () => { await api('/categories', { method: 'POST', body: { name } }); return { message: t('category_added') }; });
-  };
+  const add = () => act(async () => { await api('/categories', { method: 'POST', body: { name: F('newCat').value } }); return { message: 'Section added' }; });
+  F('addCat').onclick = add;
+  F('newCat').onkeydown = (e) => { if (e.key === 'Enter') add(); };
   view.querySelectorAll('[data-rename]').forEach(b => b.onclick = () => {
     const c = list.find(x => x.category_id == b.dataset.rename);
-    const name = prompt(t('prompt_category', { name: c.name }), c.name);
-    if (name !== null) act(async () => { await api('/categories/' + c.category_id, { method: 'PUT', body: { name } }); return { message: t('category_renamed') }; });
+    const name = prompt('New name for "' + c.name + '"', c.name);
+    if (name !== null) act(async () => { await api('/categories/' + c.category_id, { method: 'PUT', body: { name } }); return { message: 'Section renamed' }; });
   });
   view.querySelectorAll('[data-delcat]').forEach(b => b.onclick = () => {
     const c = list.find(x => x.category_id == b.dataset.delcat);
-    if (confirm(t('confirm_category', { name: c.name }))) act(async () => { await api('/categories/' + c.category_id, { method: 'DELETE' }); return { message: t('category_deleted') }; });
+    if (confirm('Delete section "' + c.name + '"?')) act(async () => { await api('/categories/' + c.category_id, { method: 'DELETE' }); return { message: 'Section deleted' }; }, b.closest('tr'));
   });
 }
 
-// ---------- activity log ----------
-
-function fmtDateTime(d) {
-  if (!d) return '-';
-  const text = new Date(d).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
-  return '<bdi>' + text + '</bdi>';
-}
-
-async function renderActivity() {
-  const list = await api('/activity');
-  view.innerHTML = '<div class="card">' + (list.length
-    ? '<table><thead><tr><th>' + t('when') + '</th><th>' + t('name') + '</th><th>' + t('role') + '</th><th>' + t('action') + '</th><th>' + t('details') + '</th></tr></thead><tbody>' +
-      list.map(a => '<tr><td>' + fmtDateTime(a.created_at) + '</td><td><b>' + esc(a.actor_name) + '</b></td>' +
-        '<td><span class="badge ' + (a.actor_role === 'librarian' ? 'Borrowed' : 'Returned') + '">' + t(a.actor_role) + '</span></td>' +
-        '<td>' + esc(a.action) + '</td><td>' + esc(a.details) + '</td></tr>').join('') +
-      '</tbody></table>'
-    : '<div class="empty">' + t('no_activity') + '</div>') + '</div>';
-}
-
-// ---------- members + direct borrow ----------
-
-let lastMembers = [];
-let membersQuery = '';
-
-function memberRow(m) {
-  return '<tr><td><b>' + esc(m.full_name) + '</b></td><td>' + esc(m.email) + '</td><td>' + esc(m.phone || '-') + '</td><td>' + fmtDate(m.join_date) + '</td></tr>';
-}
-
-function drawMemberRows() {
-  const q = membersQuery.toLowerCase();
-  const rows = lastMembers.filter(m => !q ||
-    m.full_name.toLowerCase().includes(q) || m.email.toLowerCase().includes(q) || (m.phone || '').includes(q));
-  document.getElementById('membersBody').innerHTML = rows.length ? rows.map(memberRow).join('') :
-    '<tr><td colspan="4" class="empty">' + t('no_members') + '</td></tr>';
-}
-
-async function renderMembers() {
-  const [members, books] = await Promise.all([api('/members'), api('/books')]);
-  lastMembers = members;
+// ---------- members + desk borrow ----------
+async function renderMembers(books) {
+  const [members, borrowings] = await Promise.all([api('/members'), api('/borrowings')]);
+  const active = id => borrowings.filter(b => b.member_id === id && (b.status === 'Borrowed' || b.status === 'Pending')).length;
   view.innerHTML =
-    '<div class="card" style="margin-bottom:18px"><h3 style="margin-top:14px;font-weight:400">' + t('record_borrow_title') + '</h3>' +
-    '<div class="form-row"><div><label>' + t('member_label') + '</label><select id="dMember">' +
-    members.map(m => '<option value="' + m.member_id + '">' + esc(m.full_name) + '</option>').join('') + '</select></div>' +
-    '<div><label>' + t('book_label') + '</label><select id="dBook">' +
-    books.map(b => '<option value="' + b.book_id + '"' + (b.available_copies === 0 ? ' disabled' : '') + '>' + esc(b.title) + ' (' + t('left_copies', { n: b.available_copies }) + ')</option>').join('') +
-    '</select></div><div></div><button class="btn amber" id="dGo">' + t('record_borrow') + '</button></div></div>' +
-    '<div class="toolbar"><input id="memberFilter" placeholder="' + t('filter') + '" aria-label="' + t('filter') + '" style="max-width:280px"></div>' +
-    '<div class="card"><table><thead><tr><th>' + t('name') + '</th><th>' + t('email') + '</th><th>' + t('phone') + '</th><th>' + t('joined') + '</th></tr></thead><tbody id="membersBody"></tbody></table></div>';
-  drawMemberRows();
-  document.getElementById('memberFilter').oninput = (e) => { membersQuery = e.target.value.trim(); drawMemberRows(); };
-  document.getElementById('dGo').onclick = () => act(() => api('/borrow/direct', { method: 'POST', body: {
-    member_id: document.getElementById('dMember').value,
-    book_id: document.getElementById('dBook').value,
-  }}));
+    '<div class="card reveal" style="margin-bottom:16px"><div class="section-title" style="margin:0 0 6px"><h2 style="font-size:28px">Lend a book <em>at the desk</em></h2></div>' +
+    '<div class="toolbar" style="margin:0"><select class="select" id="dMember" style="min-width:200px">' +
+    members.map(m => '<option value="' + m.member_id + '">' + esc(m.full_name) + '</option>').join('') + '</select>' +
+    '<select class="select" id="dBook" style="min-width:280px;flex:1">' +
+    books.slice().sort((a, b) => a.title.localeCompare(b.title)).map(b => '<option value="' + b.book_id + '"' + (b.available_copies === 0 ? ' disabled' : '') + '>' + esc(b.title) + ' — ' + b.available_copies + ' left</option>').join('') +
+    '</select><button class="btn primary" id="dGo">Record borrow</button></div></div>' +
+    '<div class="card table-wrap"><table><thead><tr><th>Member</th><th>Email</th><th>Phone</th><th>Joined</th><th>Active</th></tr></thead><tbody class="stagger">' +
+    members.map(m => '<tr><td>' + memberCell(m.full_name) + '</td><td class="muted">' + esc(m.email) + '</td><td class="muted">' + esc(m.phone || '—') + '</td><td>' + fmtDate(m.join_date) + '</td>' +
+      '<td><span class="pill ' + (active(m.member_id) ? 'avail' : 'plain') + '">' + active(m.member_id) + ' books</span></td></tr>').join('') +
+    '</tbody></table></div>';
+  observeReveals(view);
+  F('dGo').onclick = () => act(() => api('/borrow/direct', { method: 'POST', body: { member_id: F('dMember').value, book_id: F('dBook').value } }));
 }
 
-render();
-
-// redraw when the language changes
-function onLanguageChanged() {
-  render();
-}
+setTab(tab, false);

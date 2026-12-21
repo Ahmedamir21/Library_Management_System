@@ -2,99 +2,93 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="csrf-token" content="{{ csrf_token() }}">
-  <title>Library - Log in</title>
-  <link rel="manifest" href="/static/manifest.webmanifest">
-  <meta name="theme-color" content="#0a0f0d">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Library">
-  <link rel="icon" type="image/png" sizes="32x32" href="/static/icons/favicon-32.png">
-  <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
-  <script>
-    // apply the saved theme and language before the page paints
-    try {
-      document.documentElement.dataset.theme = localStorage.getItem('theme') || 'dark';
-      const lang = localStorage.getItem('lang') || 'en';
-      document.documentElement.lang = lang;
-      document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
-    } catch (e) { /* storage blocked */ }
-  </script>
-  <link rel="stylesheet" href="/static/css/style.css">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<link rel="manifest" href="/static/manifest.webmanifest">
+<meta name="theme-color" content="#0a0f0d">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%2317140f'/%3E%3Ctext x='16' y='23' font-family='Georgia' font-style='italic' font-size='20' fill='%23ff6a3d' text-anchor='middle'%3Ef%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://covers.openlibrary.org">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/style.css">
+<script>
+  (function () { var t = null; try { t = localStorage.getItem('folio-theme'); } catch (e) {}
+    if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.dataset.theme = t; })();
+</script>
+  <title>Welcome · Folio Library</title>
 </head>
-<body>
-  <div class="page-tools">
-    <label class="switch" title="Theme">
-      <input type="checkbox" id="themeSwitch" onchange="toggleTheme()">
-      <span class="track">
-        <span class="lbl" data-i18n="theme_dark">Dark</span><span class="lbl" data-i18n="theme_light">Light</span>
-        <span class="knob"></span>
-      </span>
-    </label>
-    <label class="switch" title="Language">
-      <input type="checkbox" id="langSwitch" onchange="toggleLang()">
-      <span class="track">
-        <span class="lbl">EN</span><span class="lbl">عربي</span>
-        <span class="knob"></span>
-      </span>
-    </label>
-  </div>
-  <div class="login-wrap">
-    <div class="login-card">
-      <h1>Library</h1>
-      <p class="sub" data-i18n="subtitle">Library Management System &middot; Team 2</p>
-
-      <div class="tabs">
-        <button id="tab-login" class="on" type="button" data-i18n="login">Log in</button>
-        <button id="tab-register" type="button" data-i18n="register">Register</button>
+<body data-no-palette="1">
+  <main class="login">
+    <section class="login-art" aria-hidden="true">
+      <div class="wall-col" id="wall1"></div>
+      <div class="wall-col" id="wall2"></div>
+      <div class="wall-col" id="wall3"></div>
+      <div class="wall-col" id="wall4"></div>
+      <div class="login-quote">
+        <div class="display">Small habits.<br><em>Remarkable</em> shelves.</div>
+        <p>Folio — Library Management System · IT 205 · Team 2</p>
       </div>
+    </section>
 
-      <form id="login-form">
-        <label for="l-email" data-i18n="email">Email</label>
-        <input id="l-email" type="email" autocomplete="username" placeholder="you@example.com">
-        <label for="l-pass" data-i18n="password">Password</label>
-        <div class="pass-wrap">
-          <input id="l-pass" type="password" autocomplete="current-password">
-          <button type="button" class="eye" data-eye="l-pass" data-i18n-aria="show_password" aria-label="Show password">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
-          </button>
-        </div>
-        <div class="msg" id="l-msg"></div>
-        <button class="btn" style="width:100%;margin-top:6px" data-i18n="login_btn">Log in</button>
-      </form>
+    <section class="login-side">
+      <button class="icon-btn theme-toggle" data-theme-toggle aria-label="Switch light or dark mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g><path class="moon" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>
+<button class="icon-btn" data-install hidden onclick="installApp()" aria-label="Install app" title="Install app"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/></svg></button>
+<button class="icon-btn" onclick="toggleLang()" aria-label="Switch language" title="Switch language"><span id="langLabel" style="font-size:11px;font-weight:600">ع</span></button>
+      <div class="login-card">
+        <a class="brand"><span class="brand-mark">f</span>Folio<b>.</b></a>
+        <h1 class="display" id="formTitle">Welcome <em>back.</em></h1>
+        <p class="sub" id="formSub">Sign in to borrow, reserve and renew books.</p>
 
-      <form id="register-form" hidden>
-        <label for="r-name" data-i18n="full_name">Full name</label>
-        <input id="r-name" placeholder="Your full name">
-        <label for="r-email" data-i18n="email">Email</label>
-        <input id="r-email" type="email" placeholder="you@example.com">
-        <div class="two">
-          <div><label for="r-pass" data-i18n="password">Password</label>
-            <div class="pass-wrap">
-              <input id="r-pass" type="password" autocomplete="new-password">
-              <button type="button" class="eye" data-eye="r-pass" data-i18n-aria="show_password" aria-label="Show password">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
-              </button>
-            </div>
+        <form id="login-form" class="form-swap">
+          <div class="role-toggle" id="roleToggle">
+            <span class="rt-pill"></span>
+            <button type="button" data-role="member" class="on">Member</button>
+            <button type="button" data-role="librarian">Librarian</button>
           </div>
-          <div><label for="r-phone" data-i18n="phone_optional">Phone (optional)</label><input id="r-phone"></div>
-        </div>
-        <div class="msg" id="r-msg"></div>
-        <button class="btn" style="width:100%;margin-top:6px" data-i18n="register_btn">Create member account</button>
-      </form>
+          <input type="hidden" id="l-role" value="member">
+          <label for="l-email">Email</label>
+          <input id="l-email" type="email" autocomplete="username" placeholder="you@example.com">
+          <label for="l-pass">Password</label>
+          <input id="l-pass" type="password" autocomplete="current-password" placeholder="••••••••">
+          <div class="msg" id="l-msg"></div>
+          <button class="btn primary big block">Sign in</button>
+          <div class="switch-link">New here? <button type="button" id="toRegister">Create a member account</button></div>
+          <div class="demo">
+            <label style="margin:0 0 2px">Try a demo account</label>
+            <button type="button" class="demo-btn" data-demo="librarian">
+              <span class="avatar" style="--av:#e3e9fd">SH</span>
+              <span><b>Sara · Librarian</b><small>librarian@example.com</small></span><span class="arrow">&rarr;</span>
+            </button>
+            <button type="button" class="demo-btn" data-demo="member">
+              <span class="avatar" style="--av:#fbe2d7">MA</span>
+              <span><b>Mona · Member</b><small>mona@example.com</small></span><span class="arrow">&rarr;</span>
+            </button>
+          </div>
+        </form>
 
-      <button class="btn ghost" data-install hidden onclick="installApp()" style="width:100%;margin-top:12px" data-i18n="install_app">
-        Install app
-      </button>
-      <div class="hint" data-install-ios hidden style="margin-top:10px" data-i18n="ios_hint">
-        On iPhone: tap Share, then "Add to Home Screen" to install the app.
+        <form id="register-form" class="form-swap" hidden>
+          <label for="r-name">Full name</label>
+          <input id="r-name" placeholder="Your full name" autocomplete="name">
+          <label for="r-email">Email</label>
+          <input id="r-email" type="email" placeholder="you@example.com" autocomplete="email">
+          <div class="two">
+            <div><label for="r-pass">Password</label><input id="r-pass" type="password" autocomplete="new-password" placeholder="6+ characters"></div>
+            <div><label for="r-phone">Phone (optional)</label><input id="r-phone" autocomplete="tel"></div>
+          </div>
+          <div class="msg" id="r-msg"></div>
+          <button class="btn primary big block">Create account</button>
+          <div class="switch-link">Already a member? <button type="button" id="toLogin">Sign in</button></div>
+        </form>
       </div>
-    </div>
-  </div>
-  <script src="/static/js/i18n.js"></script>
+    </section>
+  </main>
   <script src="/static/js/common.js"></script>
+<script src="/static/js/lang.js"></script>
   <script src="/static/js/login.js"></script>
 </body>
 </html>
