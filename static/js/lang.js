@@ -166,9 +166,25 @@ function normalize(s) {
   return s.replace(/\u2013|\u2014/g, '-').replace(/\u2026/g, '...').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
+// sentences the scripts build with numbers in them
+const PATTERNS = [
+  {
+    re: /^(Good morning|Good afternoon|Good evening), (.+) - (\d+) books · (\d+) copies on the shelves$/,
+    ar: (m) => {
+      const hi = m[1] === 'Good morning' ? 'صباح الخير' : 'مساء الخير';
+      return hi + '، ' + m[2] + ' - ' + m[3] + ' كتاب · ' + m[4] + ' نسخة على الرفوف';
+    },
+  },
+];
+
 function arabicFor(text) {
   const key = normalize(text);
-  return AR[key] || null;
+  if (AR[key]) return AR[key];
+  for (const p of PATTERNS) {
+    const m = key.match(p.re);
+    if (m) return p.ar(m);
+  }
+  return null;
 }
 
 function isArabic(s) {
