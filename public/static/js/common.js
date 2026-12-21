@@ -138,6 +138,20 @@ function movePill(container, pill, active) {
   pill.style.width = active.offsetWidth + 'px';
 }
 
+// the counters in the nav (pending requests, books on the shelf) arrive after
+// the pill was placed, which used to leave it too narrow: follow the changes
+document.addEventListener('DOMContentLoaded', function () {
+  const nav = document.querySelector('.nav');
+  if (!nav) return;
+  const pill = nav.querySelector('.nav-pill');
+  const reposition = function () {
+    const active = nav.querySelector('a.active');
+    if (active && pill) movePill(nav, pill, active);
+  };
+  new MutationObserver(reposition).observe(nav, { childList: true, subtree: true, characterData: true });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(reposition);
+});
+
 // ---------- reveal on scroll ----------
 const revealer = ('IntersectionObserver' in window) ? new IntersectionObserver(entries => {
   entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); revealer.unobserve(e.target); } });
