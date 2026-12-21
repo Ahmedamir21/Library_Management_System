@@ -1,134 +1,53 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="csrf-token" content="{{ csrf_token() }}">
-<link rel="manifest" href="/static/manifest.webmanifest">
-<meta name="theme-color" content="#0a0f0d">
-<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+{% extends "base.html" %}
+{% set active = 'panel' %}
+{% set page_key = 'page_librarian' %}
+{% block title %}Librarian panel{% endblock %}
+{% block content %}
+<div class="page">
+  <h2 data-i18n="librarian_panel">Librarian panel</h2>
 
-<meta name="color-scheme" content="light dark">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%2317140f'/%3E%3Ctext x='16' y='23' font-family='Georgia' font-style='italic' font-size='20' fill='%23ff6a3d' text-anchor='middle'%3Ef%3C/text%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://covers.openlibrary.org">
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/css/style.css">
-<script>
-  (function () { var t = null; try { t = localStorage.getItem('folio-theme'); } catch (e) {}
-    if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-    document.documentElement.dataset.theme = t; })();
-</script>
-  <title>Desk · Folio Library</title>
-</head>
-<body>
-  <header class="topbar">
-    <a href="/" class="brand" aria-label="Folio home"><span class="brand-mark">f</span>Folio<b>.</b></a>
-    <nav class="nav" aria-label="Main">
-      <span class="nav-pill"></span>
-      <a href="/hall" class="">Discover</a>
-      
-      <a href="/librarian" data-shelf-link class="active">Desk<span class="nav-count" id="navCount"></span></a>
-      
-    </nav>
-    <div class="top-spacer"></div>
-    <button class="search-pill" data-open-palette aria-label="Search books">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <span>Search the library</span><kbd>/</kbd>
-    </button>
-    <button class="icon-btn theme-toggle" data-theme-toggle aria-label="Switch light or dark mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g><path class="moon" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>
-<button class="icon-btn" data-install hidden onclick="installApp()" aria-label="Install app" title="Install app"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/></svg></button>
-<button class="icon-btn" onclick="toggleLang()" aria-label="Switch language" title="Switch language"><span id="langLabel" style="font-size:11px;font-weight:600">ع</span></button>
-    <div class="user-chip">
-      <span class="avatar" id="meAvatar">{{ user.name[:1] }}</span>
-      <span class="who-text"><b>{{ user.name }}</b><br><span class="role">{{ user.role }}</span></span>
-    </div>
-    <a href="/profile" class="btn ghost small">Profile</a>`n    <button class="btn ghost small" onclick="logout()">Log out</button>
-  </header>
-
-  
-<main class="page">
-  <div class="page-head">
-    <div>
-      <p class="eyebrow reveal" id="deskDate">The front desk</p>
-      <h1 class="display reveal" style="--d:.06s">The <em>desk.</em></h1>
-    </div>
-    <button class="btn primary reveal" style="--d:.12s" id="quickAdd">+ Add a book</button>
+  <div class="admin-tabs" id="tabs">
+    <button data-tab="overview" class="on" data-i18n="overview">Overview</button>
+    <button data-tab="requests"><span data-i18n="requests">Requests</span> <span id="pendingCount"></span></button>
+    <button data-tab="loans" data-i18n="on_loan">On loan</button>
+    <button data-tab="queue" data-i18n="reservations">Reservations</button>
+    <button data-tab="books" data-i18n="books">Books</button>
+    <button data-tab="categories" data-i18n="categories">Categories</button>
+    <button data-tab="members" data-i18n="members">Members</button>
+    <button data-tab="activity" data-i18n="activity">Activity</button>
   </div>
 
-  <div class="seg reveal" style="--d:.16s" id="tabs" role="tablist">
-    <span class="seg-pill"></span>
-    <button data-tab="overview" class="on">Overview</button>
-    <button data-tab="requests">Requests<span class="nav-count" id="pendingCount"></span></button>
-    <button data-tab="loans">On loan</button>
-    <button data-tab="queue">Waitlists</button>
-    <button data-tab="books">Catalogue</button>
-    <button data-tab="categories">Sections</button>
-    <button data-tab="members">Members</button>
-  </div>
-
-  <div id="view" style="margin-top:26px"></div>
-</main>
+  <div id="view"></div>
+</div>
 
 <dialog id="bookDlg">
-  <form id="bookForm" method="dialog" class="dlg">
-    <div class="dlg-preview"><div class="tilt" id="dlgTilt"><div id="dlgCover"></div></div></div>
-    <div>
-      <h3 id="bookDlgTitle">Add a book</h3>
-      <label for="f-title">Title</label><input id="f-title" required>
-      <label for="f-author">Author</label><input id="f-author" required>
-      <div class="two">
-        <div><label for="f-isbn">ISBN</label><input id="f-isbn" required inputmode="numeric"></div>
-        <div><label for="f-total">Total copies</label><input id="f-total" type="number" min="0" required></div>
-      </div>
-      <label for="f-cat">Section</label><select id="f-cat"></select>
-      <label for="f-cover">Cover image link</label>
-      <button type="button" class="link-btn" id="autoCover">Use cover from ISBN</button>
-      <input id="f-cover" placeholder="https://…  (empty = found automatically by ISBN)">
-      <label for="f-desc">Description</label><textarea id="f-desc" maxlength="600" placeholder="A short blurb shown on the book page"></textarea>
-      <div class="msg" id="bookMsg"></div>
-      <div class="dlg-actions">
-        <button type="button" class="btn ghost" id="bookCancel">Cancel</button>
-        <button class="btn primary" id="bookSave">Save book</button>
-      </div>
+  <form id="bookForm" method="dialog">
+    <h3 id="bookDlgTitle">Add book</h3>
+    <label for="f-title" data-i18n="title">Title</label><input id="f-title" required>
+    <label for="f-author" data-i18n="author">Author</label><input id="f-author" required>
+    <div class="two">
+      <div><label for="f-isbn">ISBN</label><input id="f-isbn" required></div>
+      <div><label for="f-total" data-i18n="total_copies_label">Total copies</label><input id="f-total" type="number" min="0" max="10000" required></div>
+    </div>
+    <label for="f-cat" data-i18n="category">Category</label><select id="f-cat"></select>
+    <div class="msg" id="bookMsg"></div>
+    <div class="dlg-actions">
+      <button type="button" class="btn ghost" id="bookCancel" data-i18n="cancel">Cancel</button>
+      <button class="btn" id="bookSave" data-i18n="save">Save</button>
     </div>
   </form>
 </dialog>
 
 <dialog id="exportDlg">
-  <button class="dlg-x" id="exportClose" aria-label="Close">&times;</button>
+  <button class="close-x" id="exportClose" aria-label="Close">&times;</button>
   <h3 id="exportTitle">Download</h3>
-  <p class="muted" style="margin-top:-6px">Choose the format of the file</p>
-  <div class="export-actions">
+  <p class="who" data-i18n="choose_format">Choose the format of the file</p>
+  <div class="format-actions">
     <button class="btn ghost" id="exportCsv">CSV</button>
-    <button class="btn primary" id="exportXlsx">Excel (.xlsx)</button>
+    <button class="btn" id="exportXlsx">Excel (.xlsx)</button>
   </div>
 </dialog>
-
-
-  <script>const ROLE = "{{ user.role }}"; const ME = "{{ user.name }}";</script>
-  <script src="/static/js/common.js"></script>
-<script src="/static/js/lang.js"></script>
-  <script>
-    // avatar colour + live counter in the nav (active loans for members, pending requests for librarians)
-    document.getElementById('meAvatar').outerHTML = avatar(ME);
-    window.refreshNavCount = async function () {
-      try {
-        const el = document.getElementById('navCount');
-        if (ROLE === 'member') {
-          const list = await api('/borrowings');
-          el.textContent = list.filter(b => b.status === 'Pending' || b.status === 'Borrowed').length || '';
-        } else {
-          const d = await api('/dashboard');
-          el.textContent = d.pending || '';
-        }
-      } catch (e) { /* not important */ }
-    };
-    refreshNavCount();
-  </script>
-  
+{% endblock %}
+{% block scripts %}
 <script src="/static/js/librarian.js"></script>
-
-</body>
-</html>
+{% endblock %}
