@@ -296,7 +296,11 @@ Borrowing inserts the borrowing row and lowers `available_copies` in one transac
 
 ## Testing (Phase 3)
 
-The tests are in `tests/` and use pytest. They run on a separate database called `library_test`, which is rebuilt from `schema.sql` and `seed.sql` before every test, so your `library` database is not touched. The test database name must end with `_test`, otherwise the tests refuse to start.
+There are two test suites: 42 API tests in `tests/` and two browser tests in `tests/e2e/`.
+
+### 1. The 42 API tests (the main scan)
+
+The tests run on a separate database called `library_test`, which is rebuilt from `schema.sql` and `seed.sql` before every test, so your `library` database is not touched. The test database name must end with `_test`, otherwise the tests refuse to start.
 
 1. Install pytest: `pip install pytest`
 2. Create the empty test database once: `psql -U postgres -c "CREATE DATABASE library_test"`
@@ -304,6 +308,34 @@ The tests are in `tests/` and use pytest. They run on a separate database called
 4. Run: `python -m pytest tests -q`
 
 There are 42 test cases: valid input (TC-01 to TC-12), missing or invalid input (TC-13 to TC-21 and TC-40 to TC-42), business rules (TC-22 to TC-34) and server or database errors (TC-35 to TC-39). After a run, `docs/test_results.json` has the expected and actual result of every case. The final report with the table is `docs/Phase3_Final_Report_Team2.pdf`, and the demo steps are in `docs/phase3_demo_script.md`.
+
+Useful variations:
+
+```
+python -m pytest tests -q                  # the whole scan, quiet
+python -m pytest tests -v                  # one line per case with its TC number
+python -m pytest tests/test_rules.py -q    # one file only
+python -m pytest tests -q -x              # stop at the first failure
+```
+
+### 2. The browser tests (needs the app running)
+
+`tests/e2e/test_smoke.py` opens a real Chrome window and clicks through the pages (login, the hall, a book, every librarian tab).
+
+1. Install Playwright: `pip install playwright` (no browser download needed, it uses your installed Chrome)
+2. Start the app in another terminal: `python run.py`
+3. Run: `python -m pytest tests/e2e -q`
+
+They are skipped automatically when the server is not running. If the app runs on another address, set `E2E_BASE_URL` (default `http://127.0.0.1:5000`). See `tests/e2e/README.md` for more.
+
+### 3. A full check before the demo
+
+```
+python database/setup_db.py     # fresh sample data
+python -m pytest tests -q       # 42 passed
+python -m pytest tests/e2e -q    # 2 passed (with the app running)
+```
+
 
 ## Project structure
 
