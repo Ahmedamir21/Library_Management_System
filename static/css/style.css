@@ -833,8 +833,12 @@ dialog::backdrop { background: color-mix(in srgb, #17140f 40%, transparent); bac
 /* the sliding pills are measured from the left edge: hide them in RTL and
    colour the active item directly instead */
 [dir="rtl"] .nav-pill, [dir="rtl"] .seg-pill { display: none; }
-[dir="rtl"] .nav a.active { background: var(--ink); color: var(--paper); }
-[dir="rtl"] .seg button.on { background: var(--ink); color: var(--paper); }
+[dir="rtl"] .nav a.active { background: var(--ink); color: var(--bg); }
+[dir="rtl"] .seg button.on { background: var(--ink); color: var(--bg); }
+/* the icon in the statistic tiles sits on the right: move it so it does not
+   sit on top of the number, which starts from the right in Arabic */
+[dir="rtl"] .tile .spark { right: auto; left: 16px; }
+[dir="rtl"] .book-card .badge, [dir="rtl"] .req .row-actions { margin-left: 0; }
 .link-btn { border: 0; background: none; color: var(--accent); cursor: pointer; font-size: 12px; padding: 0; float: right; margin-top: -26px; }
 
 /* ---------- toasts ---------- */
