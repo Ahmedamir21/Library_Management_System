@@ -29,12 +29,15 @@ const WALL = [
   }
 })();
 
-// ---- role toggle ----
-roleToggle.querySelectorAll('button').forEach(btn => {
-  btn.onclick = () => setRole(btn.dataset.role);
-});
+// ---- role toggle: the account decides the role, the toggle is gone ----
+if (roleToggle) {
+  roleToggle.querySelectorAll('button').forEach(btn => {
+    btn.onclick = () => setRole(btn.dataset.role);
+  });
+}
 function setRole(role) {
-  roleInput.value = role;
+  if (roleInput) roleInput.value = role;
+  if (!roleToggle) return;
   roleToggle.classList.toggle('right', role === 'librarian');
   roleToggle.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.role === role));
 }
@@ -77,7 +80,6 @@ async function submit(btn, fn, msg) {
 loginForm.onsubmit = (e) => {
   e.preventDefault();
   submit(loginForm.querySelector('.btn.primary'), () => api('/login', { method: 'POST', body: {
-    role: roleInput.value,
     email: document.getElementById('l-email').value,
     password: document.getElementById('l-pass').value,
   }}), document.getElementById('l-msg'));

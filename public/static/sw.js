@@ -1,7 +1,7 @@
 // Service worker: makes the app installable and keeps the pages it already
 // visited working when the network is down. The API is never cached, so data
 // is always fresh.
-const CACHE = 'library-shell-v5';
+const CACHE = 'library-shell-v6';
 const SHELL = [
   '/static/css/style.css',
   '/static/js/common.js',
@@ -9,6 +9,7 @@ const SHELL = [
   '/static/js/hall.js',
   '/static/js/librarian.js',
   '/static/js/my_books.js',
+  '/static/js/lang.js',
   '/static/manifest.webmanifest',
   '/static/icons/icon-192.png',
   '/static/icons/icon-512.png',

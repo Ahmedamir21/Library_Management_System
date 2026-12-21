@@ -42,6 +42,17 @@ def get_member_account(cur, member_id):
     return cur.fetchone()
 
 
+def get_librarian_account(cur, librarian_id):
+    cur.execute("SELECT librarian_id, full_name, email, password_hash FROM librarians WHERE librarian_id = %s",
+                (librarian_id,))
+    return cur.fetchone()
+
+
+def update_librarian_account(cur, librarian_id, full_name, password_hash):
+    cur.execute("UPDATE librarians SET full_name = %s, password_hash = %s WHERE librarian_id = %s",
+                (full_name, password_hash, librarian_id))
+
+
 def update_member_account(cur, member_id, full_name, phone, password_hash):
     cur.execute("UPDATE members SET full_name = %s, phone = %s, password_hash = %s WHERE member_id = %s",
                 (full_name, phone, password_hash, member_id))

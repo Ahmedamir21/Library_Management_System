@@ -28,7 +28,7 @@ def _client_ip():
 
 
 def create_app():
-    app = Flask(__name__, static_folder="../static", template_folder="../templates")
+    app = Flask(__name__, static_folder="../public/static", template_folder="../templates")
     secret = os.environ.get("SECRET_KEY")
     if not secret:
         # No key set: use a random one. Sessions then reset on every restart.
@@ -215,7 +215,7 @@ def create_app():
         return render_template("librarian.html", user=me())
 
     @app.get("/profile")
-    @page_login_required("member")
+    @page_login_required()
     def profile_page():
         return render_template("profile.html", user=me())
 
@@ -248,14 +248,14 @@ def create_app():
         return jsonify(me())
 
     @app.get("/api/profile")
-    @api_login_required("member")
+    @api_login_required()
     def api_profile():
-        return jsonify(svc.profile(me()["id"]))
+        return jsonify(svc.profile(me()))
 
     @app.put("/api/profile")
-    @api_login_required("member")
+    @api_login_required()
     def api_update_profile():
-        user = svc.update_profile(me()["id"], body())
+        user = svc.update_profile(me(), body())
         session["user"] = user          # the top bar shows the new name
         log("update profile")
         return jsonify(message="Profile saved", user=user)

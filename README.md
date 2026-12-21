@@ -320,7 +320,7 @@ database/
 templates/          HTML pages
 tests/              pytest test cases (Phase 3, 42 cases)
   e2e/              browser smoke tests (Playwright, needs the app running)
-static/             CSS, JavaScript and the PWA files (manifest, service worker, icons)
+public/static/      CSS, JavaScript and the PWA files (manifest, service worker, icons); Vercel serves this folder from the CDN
 docs/               report with screenshots
 index.py            entry point used by Vercel (the local server uses run.py)
 run.py              starts the local server

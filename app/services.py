@@ -433,16 +433,19 @@ def stats():
     return {"categories": categories, "months": months}
 
 
-def update_profile(member_id, data):
-    """A member edits their own name, phone and (with the old password) password."""
+def update_profile(user, data):
+    """Edit your own name, phone (members) and, with the old password, password."""
     full_name = clean_text(data.get("full_name"), "Full name", 100)
     phone = clean_text(data.get("phone"), "Phone", 20, required=False) or None
     new_password = data.get("new_password")
     current = data.get("current_password")
     with get_cursor() as cur:
-        row = da.get_member_account(cur, member_id)
+        if user["role"] == "librarian":
+            row = da.get_librarian_account(cur, user["id"])
+        else:
+            row = da.get_member_account(cur, user["id"])
         if not row:
-            raise LMSError("Member not found", 404)
+            raise LMSError("Account not found", 404)
         password_hash = row["password_hash"]
         if new_password:
             if not isinstance(new_password, str) or len(new_password) < MIN_PASSWORD:
@@ -452,16 +455,23 @@ def update_profile(member_id, data):
             if not isinstance(current, str) or not check_password_hash(password_hash, current):
                 raise LMSError("Current password is wrong", 401)
             password_hash = generate_password_hash(new_password)
-        da.update_member_account(cur, member_id, full_name, phone, password_hash)
-    return {"id": member_id, "name": full_name, "role": "member"}
+        if user["role"] == "librarian":
+            da.update_librarian_account(cur, user["id"], full_name, password_hash)
+        else:
+            da.update_member_account(cur, user["id"], full_name, phone, password_hash)
+    return {"id": user["id"], "name": full_name, "role": user["role"]}
 
 
-def profile(member_id):
+def profile(user):
     with get_cursor() as cur:
-        row = da.get_member_account(cur, member_id)
+        if user["role"] == "librarian":
+            row = da.get_librarian_account(cur, user["id"])
+        else:
+            row = da.get_member_account(cur, user["id"])
     if not row:
-        raise LMSError("Member not found", 404)
-    return {"full_name": row["full_name"], "email": row["email"], "phone": row["phone"]}
+        raise LMSError("Account not found", 404)
+    return {"full_name": row["full_name"], "email": row["email"],
+            "phone": row.get("phone"), "role": user["role"]}
 
 
 def log_action(user, action, details=""):

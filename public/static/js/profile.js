@@ -1,5 +1,11 @@
 // Profile: change the name, the phone and the password
 
+// the librarian has no phone number on record
+if (document.querySelector('.who-text .role') && document.querySelector('.who-text .role').textContent.trim() === 'librarian') {
+  const phone = document.getElementById('phone-field');
+  if (phone) phone.hidden = true;
+}
+
 async function loadProfile() {
   try {
     const p = await api('/profile');
