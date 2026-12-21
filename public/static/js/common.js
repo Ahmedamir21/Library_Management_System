@@ -366,9 +366,17 @@ async function installApp() {
   const nav = document.querySelector('.nav');
   if (nav) {
     const pill = nav.querySelector('.nav-pill');
-    const place = () => movePill(nav, pill, nav.querySelector('a.active'));
-    place(); window.addEventListener('resize', place);
-    if (document.fonts) document.fonts.ready.then(place);
+    const place = (animate) => {
+      const active = nav.querySelector('a.active');
+      if (!pill || !active) return;
+      // the first placement must not animate in from the left edge
+      if (!animate) pill.classList.add('no-anim');
+      movePill(nav, pill, active);
+      if (!animate) { void pill.offsetWidth; pill.classList.remove('no-anim'); }
+    };
+    place(false);
+    window.addEventListener('resize', () => place(true));
+    if (document.fonts) document.fonts.ready.then(() => place(true));
   }
   const bar = document.querySelector('.topbar');
   if (bar) {

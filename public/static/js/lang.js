@@ -168,6 +168,8 @@ function normalize(s) {
 
 // sentences the scripts build with numbers in them
 const PATTERNS = [
+  { re: /^books (\d+)$/, ar: (m) => m[1] + ' ???' },
+  { re: /^members (\d+)$/, ar: (m) => m[1] + ' ?????' },
   {
     re: /^(Good morning|Good afternoon|Good evening), (.+) - (\d+) books · (\d+) copies on the shelves$/,
     ar: (m) => {

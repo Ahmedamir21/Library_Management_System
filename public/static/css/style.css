@@ -834,6 +834,7 @@ dialog::backdrop { background: color-mix(in srgb, #17140f 40%, transparent); bac
 [dir="rtl"] .brand { display: inline-flex; align-items: center; gap: 4px; }
 /* the sliding pills are measured from the left edge: hide them in RTL and
    colour the active item directly instead */
+.nav .nav-pill.no-anim { transition: none; }
 [dir="rtl"] .nav-pill, [dir="rtl"] .seg-pill { display: none; }
 [dir="rtl"] .nav a.active { background: var(--ink); color: var(--bg); }
 [dir="rtl"] .seg button.on { background: var(--ink); color: var(--bg); }
